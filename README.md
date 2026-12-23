@@ -1,4 +1,22 @@
-# Oudex
+<div align="center">
+
+<img src="docs/banner.svg" alt="Oudex — Export and trading management" width="100%">
+
+[![Release](https://img.shields.io/github/v/release/OudexSA/Oudex?color=f0c12e&label=release)](https://github.com/OudexSA/Oudex/releases/latest)
+[![Tests](https://github.com/OudexSA/Oudex/actions/workflows/tests.yml/badge.svg)](https://github.com/OudexSA/Oudex/actions/workflows/tests.yml)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE.txt)
+[![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%2B-1f7fd1.svg)](https://github.com/OudexSA/Oudex/releases/latest)
+[![Python](https://img.shields.io/badge/python-3.12%20%7C%203.14-22b573.svg)](requirements_qt.txt)
+
+**[⬇ Download Oudex for Windows](https://github.com/OudexSA/Oudex/releases/latest)** ·
+[User guide EN](docs/Oudex_User_Guide_EN.pdf) ·
+[Guide FR](docs/Oudex_User_Guide_FR.pdf) ·
+[الدليل بالعربية](docs/Oudex_User_Guide_AR.pdf) ·
+[Changelog](CHANGELOG.md)
+
+</div>
+
+---
 
 **Oudex** is a Windows desktop application for export and trading companies. It follows every shipment from the loading to the last payment: reference data, shipments, customs clearance, partner liquidations, invoices, payments, debts, and the documents that go with them.
 
