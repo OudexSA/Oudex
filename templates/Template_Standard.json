@@ -1,0 +1,45 @@
+{
+  "code": "STANDARD",
+  "workbook": "Template_Standard.xlsx",
+  "sheet": "FACTURE",
+  "logo": {
+    "cell": "E1",
+    "width": 194,
+    "height": 86,
+    "align": "right"
+  },
+  "cells": {
+    "B2:D2": "{company_name}",
+    "B6:F6": "{number}",
+    "E8:F8": "Date : {date}",
+    "B11": "{recipient_name}",
+    "B12": "{recipient_address_1}",
+    "B13": "{recipient_address_2}",
+    "B14": "{recipient_city}",
+    "B15": "NIF : {recipient_tax_id}",
+    "B17:D17": "Objet : {object}",
+    "E17:F17": "Camion : {trailer}",
+    "B24": "{bank_heading}",
+    "B25": "Banque : {bank_name}",
+    "B26": "RIB : {bank_account}",
+    "B27": "SWIFT : {bank_swift}",
+    "A31:G31": "Adresse : {company_address}",
+    "A32:G32": "[NIF : {company_tax_id}][  -  RC : {company_register}]"
+  },
+  "lines": {
+    "first_row": 20,
+    "last_row": 20,
+    "description": "B",
+    "unit": "C",
+    "quantity": "D",
+    "unit_price": "E",
+    "amount": "F"
+  },
+  "total": "F22",
+  "total_label": "B22",
+  "currency_cells": [
+    "E19",
+    "F19",
+    "B22"
+  ]
+}

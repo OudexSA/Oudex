@@ -1,0 +1,149 @@
+# Oudex
+
+**Oudex** is a Windows desktop application for export and trading companies. It follows every shipment from the loading to the last payment: reference data, shipments, customs clearance, partner liquidations, invoices, payments, debts, and the documents that go with them.
+
+The interface is in **French, English, Spanish and Arabic** (right to left). The data stay on the computer, in a SQLite file.
+
+What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+
+## Screenshots
+
+All the data in the pictures are invented.
+
+| Dashboard | Shipments |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard-overview.png) | ![Shipments](docs/screenshots/shipments-workspace.png) |
+| **Settings, backups and updates** | **Arabic interface** |
+| ![Settings](docs/screenshots/update-backup-center.png) | ![Arabic interface](docs/screenshots/arabic-interface.png) |
+
+## What it does
+
+The work follows one chain: **references → shipments → customs → liquidations → invoices → payments → debts and exports**.
+
+- **Shipments** for a direct client or for a partner on consignment, with several final clients if needed, and a view of the documents that are still missing.
+- **Partner liquidations**: gross sales, discount, fees, recoverable VAT, commission, customs costs and net amount to invoice.
+- **Invoices** for one or several trailers, and advance invoices, exported to Excel and PDF with the template of each company.
+- **Payments** for one invoice, split between several invoices or trailers, or received before the invoice exists. Statuses and amounts due follow.
+- **Client and carrier debts**, with totals per currency.
+- **Attachments** on every record, and one merged PDF with all the documents of a file.
+- **Excel reports**, backups, restore, and optional updates over the internet.
+
+The illustrated user guide describes every page: [English](docs/Oudex_User_Guide_EN.pdf), [French](docs/Oudex_User_Guide_FR.pdf), [Arabic](docs/Oudex_User_Guide_AR.pdf). The program opens the one of its language.
+
+## Install
+
+Download `Oudex_Setup_<version>.exe` from the [releases page](https://github.com/OudexSA/Oudex/releases) and run it. Windows 10 (1809) or later, 64-bit.
+
+Microsoft Excel is optional. With Excel, the PDF of an invoice is identical to its template; without it, the PDF has a simplified layout and the program says so.
+
+The data are in `%APPDATA%\Oudex`. Computers that used the program under its former name keep `%APPDATA%\TradeManagerPro`.
+
+## Run from the sources
+
+Python 3.12 or later:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements_qt.txt
+python main_qt.py
+```
+
+`Lancer_Oudex_Qt.bat` does the same with a double click.
+
+### Try it with invented data
+
+```powershell
+python tools/make_demo_database.py C:\oudex_demo
+$env:OUDEX_DATA = 'C:\oudex_demo'
+python main_qt.py
+```
+
+This opens the program on 30 shipments, 20 invoices and their documents, without touching your own data.
+
+## Invoice templates
+
+A template is an Excel workbook and a small `.json` file that says where each value goes. A company without a template of its own uses `Template_Standard`, filled with its address, tax numbers, bank details and logo. Adding a template needs no code: see [templates/README.md](templates/README.md) (in French).
+
+`.gitignore` keeps the templates of real companies out of the repository, because they hold bank details.
+
+## Build the installer
+
+You need the packages of `requirements_qt.txt`, PyInstaller, and [Inno Setup 6](https://jrsoftware.org/isinfo.php):
+
+```powershell
+powershell -ExecutionPolicy Bypass -NoProfile -File .\build_installer.ps1
+```
+
+The installer is written to `installer_out`. The version comes from `manifest.json` (`app.version`); the script copies it into `app/version.py` and `Oudex.iss`. Nothing is downloaded unless you add `-InstallTools`.
+
+`python tools/make_release.py` prepares a whole release in `release/<version>`: the sources, their ZIP, the installer and the SHA-256 sums. It stops if a file to publish holds a private value. Installed programs find the new version once a release with the tag `v<version>` holds this installer, under the same name.
+
+## Updates and device tracking
+
+The program looks for a new version in the releases of the repository named by `github_repository` in `manifest.json`. It sends nothing about you or your data; GitHub sees your IP address, as for any page. An installer is offered only when GitHub gives its SHA-256, which is checked before use. Empty the value to turn this off in your own copy.
+
+Device tracking is **off**, and no other server is contacted. To use it, or an update server of your own, create `manifest.private.json` beside `manifest.json`. Git ignores it, the program reads it instead of the public one, and the build script ships it in an installer whose name ends with `_interne`: do not publish that installer.
+
+```json
+{
+  "product": "Oudex",
+  "manifest_version": 4,
+  "github_repository": "OudexSA/Oudex",
+  "update_manifest_url": "https://…/manifest.json",
+  "contact": { "page": "https://…", "email": "…", "videos": "https://…" },
+  "app": { "version": "4.5.1", "drive_file_id": "…", "filename": "Oudex_Setup_4.5.1.exe", "sha256": "…" },
+  "telemetry": { "enabled": true, "webhook_url": "https://script.google.com/macros/s/…/exec", "token": "…", "heartbeat_interval_hours": 2 }
+}
+```
+
+- `contact` is shown at the bottom of the sidebar, with a button for the videos.
+- `update_manifest_url` is the address of the manifest that the installed programs read. It can also offer packs of data. When GitHub has a newer program, that one is offered. The files themselves are downloaded from Google Drive (`drive_file_id`) and checked against `sha256`. `require_signature`, `signer_subject_contains` and `signer_thumbprint` ask for a signed installer.
+- Device tracking sends the name of the computer, the version of the program and of the data, and the open, close and update events to a Google Sheet, through [docs/google_apps_script_device_telemetry.gs](docs/google_apps_script_device_telemetry.gs). The user can turn it off in the settings. Tell the people concerned before you turn it on.
+
+## Tests
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+They cover the business rules, every entry window, the exports, the restore, the updates, the four languages and the main window. They use temporary folders and never read your data or the network. GitHub runs them on Python 3.12 and 3.14 ([tests.yml](.github/workflows/tests.yml)).
+
+## Structure
+
+```text
+main_qt.py                    start of the program
+app/
+  db.py                       database, migrations, backups, restore
+  invoice_data.py             one invoice with everything printed on it
+  invoice_templates.py        reads templates/ and chooses the template of a company
+  invoice_template_export.py  Excel and PDF invoices
+  attachment_bundle_export.py merged files
+  exporters.py                Excel reports
+  liquidation_pdf.py, pdf_generator.py
+  qt_ui/
+    main_window.py, theme.py, i18n.py
+    pages/  dialogs/  widgets/  models/
+    services/                 business rules (repositories.py), updates, device tracking
+templates/                    invoice templates
+tests/                        unit tests
+tools/                        demonstration data, user guides, pictures, licence notices, release
+docs/                         user guides and their texts (guide/), pictures, script that receives the device tracking
+build_installer.ps1, Oudex.iss
+```
+
+[PROJECT_MAP.md](PROJECT_MAP.md) describes the architecture and the business rules in detail. Read it before you change a calculation, and update it afterwards. `AGENTS.md` and `CLAUDE.md` point AI assistants to it.
+
+## Contributing
+
+Bug reports and pull requests are welcome. Please run the tests, add one for what you fix, and give every new text in the four languages (`app/qt_ui/i18n.py`).
+
+Never put real data in an issue or in a pull request: no database, no screenshot of real clients, no token, no `*.private.*` file.
+
+## License
+
+Copyright (C) 2026 Soheyb Aouadi
+
+Oudex is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License, version 3**, as published by the Free Software Foundation. It is distributed in the hope that it will be useful, but without any warranty. See [LICENSE.txt](LICENSE.txt).
+
+The interface uses PySide6-Fluent-Widgets, which is under the GPLv3 for non-commercial use; its author asks for a commercial license otherwise. The licences of all the libraries are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

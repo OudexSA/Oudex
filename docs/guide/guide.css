@@ -1,0 +1,113 @@
+/* The look of the user guides, printed on A4 by tools/make_user_guides.py. */
+:root { --ink: #1b2432; --soft: #5b6675; --line: #d5dbe3; --blue: #1565c0; --navy: #111827; --amber: #f5a623; --green: #1e8e5a; --red: #c62828; }
+
+* { box-sizing: border-box; }
+html { font: 9.6pt/1.5 "Segoe UI"; color: var(--ink); -webkit-print-color-adjust: exact; }
+body { margin: 0; }
+p { margin: 0 0 2.6mm; orphans: 3; widows: 3; }
+a { color: var(--blue); text-decoration: none; }
+code { font: .92em Consolas; background: #f0f3f7; padding: .2mm 1mm; border-radius: .6mm; overflow-wrap: anywhere; unicode-bidi: isolate; }
+b.ui { font-weight: 600; color: #0d3c73; }
+
+/* Cover */
+.cover { height: 296mm; padding: 26mm 24mm 22mm; display: flex; flex-direction: column; border-inline-start: 5mm solid var(--navy); }
+.brand { display: flex; align-items: center; gap: 4mm; font-size: 17pt; }
+.brand img { width: 15mm; }
+.title { margin-top: 62mm; }
+.title p { color: var(--blue); font-weight: 600; font-size: 11pt; margin: 0 0 3mm; }
+.title h1 { font-size: 40pt; line-height: 1.12; font-weight: 300; margin: 0 0 6mm; color: var(--navy); }
+.title h1::after { content: ""; display: block; width: 24mm; height: 1.2mm; background: var(--amber); margin-top: 8mm; }
+.title h2 { font-size: 13.5pt; font-weight: 400; color: var(--soft); margin: 0; max-width: 130mm; line-height: 1.45; }
+.cover table { margin: auto 0 0; width: 100%; font-size: 8.8pt; }
+
+/* Contents */
+.contents h1 { font-size: 24pt; font-weight: 300; margin: 0 0 7mm; color: var(--navy); }
+.contents nav { columns: 2; column-gap: 11mm; }
+.contents a { display: flex; align-items: baseline; color: var(--ink); break-inside: avoid; }
+.contents a.one { font-weight: 600; margin-top: 3.4mm; padding-bottom: .6mm; break-after: avoid; color: var(--navy); }
+.contents a.two { font-size: 8.7pt; line-height: 1.62; color: #3c4757; }
+.contents span:first-child { flex: 0 0 9mm; color: var(--blue); }
+.contents span:nth-child(2) { max-width: 60mm; }
+.contents em { flex: 1; border-bottom: .2mm dotted #a9b3c0; margin: 0 1.5mm; }
+.contents b { font-weight: inherit; }
+
+/* Chapters */
+.chapter { break-before: page; }
+.chapter > header { border-bottom: .5mm solid var(--navy); margin-bottom: 6mm; padding-bottom: 3.5mm; }
+.chapter .number { color: var(--blue); font-weight: 600; font-size: 9.5pt; }
+h1 { font-size: 23pt; font-weight: 400; line-height: 1.2; margin: 1mm 0 0; color: var(--navy); }
+h2 { font-size: 14pt; font-weight: 600; color: var(--navy); margin: 7.5mm 0 2.5mm; break-after: avoid; line-height: 1.3; }
+h2 > span { color: var(--blue); font-weight: 400; margin-inline-end: 3mm; }
+h3 { font-size: 10.6pt; font-weight: 600; color: var(--blue); margin: 5mm 0 1.8mm; break-after: avoid; }
+
+ul, ol { margin: 0 0 3.2mm; padding-inline-start: 6mm; }
+li { margin-bottom: 1.1mm; break-inside: avoid; }
+li::marker { color: var(--blue); font-weight: 600; }
+
+/* Tables */
+table.short { break-inside: avoid; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4.5mm; font-size: 8.8pt; line-height: 1.42; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th { text-align: start; font-weight: 600; background: #eef2f7; color: var(--navy); border-top: .35mm solid var(--navy); }
+th, td { padding: 1.6mm 2.2mm; vertical-align: top; border-bottom: .2mm solid var(--line); }
+table.c2 th:first-child { width: 34%; }
+table.c3 th:first-child { width: 27%; }
+table.c3 th:nth-child(2) { width: 35%; }
+.cover th { background: none; border-top: 0; width: 38mm; color: var(--soft); font-weight: 400; }
+.cover tr:first-child > * { border-top: .2mm solid var(--line); }
+
+/* Notices: a rule and a word, no pictogram to decode */
+aside { border-inline-start: 1mm solid var(--blue); background: #f3f7fc; padding: 2.4mm 4mm; margin: 3mm 0 4mm; break-inside: avoid; }
+aside strong:first-child { display: block; font-size: 8.4pt; color: var(--blue); }
+aside p { margin: 0; }
+aside.tip { border-color: var(--green); background: #f1f9f5; } aside.tip > strong { color: var(--green); }
+aside.important { border-color: var(--amber); background: #fff9ee; } aside.important > strong { color: #9a5b00; }
+aside.caution { border-color: var(--red); background: #fdf3f3; } aside.caution > strong { color: var(--red); }
+
+.formula { border: .2mm solid var(--line); padding: 3mm 4mm 2mm; margin: 2mm 0 4mm; break-inside: avoid; }
+.formula p { margin: 0 0 1.2mm; }
+
+.flow { list-style: none; display: flex; gap: 5mm; padding: 0; margin: 4mm 0 5mm; }
+.flow li { flex: 1; text-align: center; font-size: 8.3pt; line-height: 1.3; font-weight: 600; background: var(--navy); color: #fff; padding: 3.2mm 1mm; margin: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.flow li b.ui { color: inherit; }
+.flow li + li::before { content: ""; position: absolute; inset-inline-start: -3.7mm; top: calc(50% - 1.3mm); border: 1.3mm solid transparent; border-inline-start: 2.2mm solid var(--amber); border-inline-end: 0; }
+
+/* Figures */
+figure { margin: 3.5mm 0 5mm; break-inside: avoid; }
+figure { padding-top: .5mm; }   /* otherwise a line of the picture is printed under the page before */
+.picture { position: relative; margin-inline: 2.4mm auto; }   /* room for the numbers on its edge */
+.paper .picture { margin: 0; border: .2mm solid var(--line); }
+.picture img { display: block; width: 100%; }
+.pair { display: flex; gap: 8mm; } .pair figure { flex: 1; }
+figcaption { font-size: 8.6pt; color: var(--soft); margin-top: 1.8mm; break-before: avoid; }
+figcaption strong { color: var(--ink); font-weight: 600; margin-inline-end: 1.5mm; }
+.area { position: absolute; border: .35mm solid var(--amber); border-radius: .8mm; }
+.picture i, .legend i { font: 600 7.4pt/4.4mm "Segoe UI"; width: 4.4mm; height: 4.4mm; border-radius: 50%; background: var(--amber); color: #111; text-align: center; }
+.picture i { position: absolute; margin: -2.2mm -2.8mm; }
+/* Beside the words of a box to tick, not on them */
+.picture i.right.out { margin: -.4mm 0 0 1mm; } .picture i.left.out { margin: -.4mm 0 0 -5.4mm; }
+.legend { list-style: none; padding: 0; margin: 2.4mm 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.3mm 7mm; font-size: 8.8pt; line-height: 1.4; }
+.legend li { display: flex; gap: 2.2mm; margin: 0; }
+.legend i { flex: 0 0 4.4mm; margin-top: .1mm; }
+
+/* Arabic: the letters of this typeface are smaller */
+html:lang(ar) { font: 13.6pt/1.42 "Sakkal Majalla", "Segoe UI"; }
+html:lang(ar) .chapter .number, html:lang(ar) .title p { font-size: 14pt; }
+html:lang(ar) h1 { font-size: 30pt; font-weight: 700; }
+html:lang(ar) h2 { font-size: 18pt; font-weight: 700; margin-top: 5.5mm; }
+html:lang(ar) .chapter > header { margin-bottom: 4mm; padding-bottom: 2mm; }
+html:lang(ar) td, html:lang(ar) th { padding-block: 1.2mm; }
+html:lang(ar) h3 { font-size: 15pt; font-weight: 700; }
+html:lang(ar) .title h1 { font-size: 52pt; }
+html:lang(ar) .title h2 { font-size: 19pt; font-weight: 400; }
+html:lang(ar) table, html:lang(ar) .legend { font-size: 12.6pt; line-height: 1.3; }
+html:lang(ar) figcaption, html:lang(ar) aside strong:first-child { font-size: 12.4pt; }
+html:lang(ar) aside { padding-block: 1.6mm; margin-block: 2mm 3mm; }
+html:lang(ar) table { margin-bottom: 3mm; }
+html:lang(ar) .flow li { font-size: 12.4pt; }
+html:lang(ar) .contents a.two { font-size: 11.6pt; line-height: 1.36; }
+html:lang(ar) .contents a.one { margin-top: 2.2mm; padding: 0; }
+html:lang(ar) .contents h1 { margin-bottom: 4mm; }
+html:lang(ar) code { font-size: .72em; }
+html:lang(ar) b.ui, html:lang(ar) strong { font-weight: 700; }

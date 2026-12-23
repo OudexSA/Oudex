@@ -1,0 +1,53 @@
+# Private: real addresses, tokens and identifiers (manifest.private.json...)
+*.private.*
+
+# Private: invoice templates with the letterhead, the bank details and the signature of a company.
+# To publish one, add a line such as: !templates/Template_Atlas.*
+templates/Template_*
+!templates/Template_Standard.*
+
+# Private: data and screenshots of data
+/storage/
+/pics/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.tmpack
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+.venv_qt/
+venv/
+
+# Results of the builds
+/build/
+/dist/
+/installer_out/
+/release/
+*.spec
+
+# Local state
+log.txt
+errors.log
+telemetry_state.json
+telemetry_settings.json
+update_state.json
+
+# Exports, backups and temporary files
+/_anciennes_versions/
+tmp_validation_exports/
+exports/
+backups/
+archives/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
