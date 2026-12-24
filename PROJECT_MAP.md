@@ -859,4 +859,5 @@ Rules for a new test:
 - `DatabaseTestCase` gives an empty database with one company, client, partner and supplier, and builders such as `make_invoiced_shipment()`.
 - Never put a `Mock` on a class derived from a Qt class: PySide takes it for a slot and the process ends. Use a plain function.
 - GitHub runs the tests and ruff on Python 3.12 and 3.14 (`.github/workflows/tests.yml`).
+- A tag `v<version>` makes GitHub test, build and publish the release (`.github/workflows/release.yml`): `tools/make_release.py` on Windows, notes taken from `CHANGELOG.md`. The installer built there has its own SHA-256.
 - Delete a window with `discard(widget)`. A window that waits for an answer stops the run after two minutes and says where.
