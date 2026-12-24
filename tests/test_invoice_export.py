@@ -197,7 +197,7 @@ class WorkbookTests(ExportTestCase):
         self.assertEqual(1500, sheet['F26'].value)
         self.assertIn('MONTANT TOTAL', sheet['B26'].value)
         self.assertEqual('RIB BANQUE', sheet['B28'].value)
-        self.assertEqual(sheet['F20'].border.left.style, sheet['F24'].border.left.style)
+        self.assertEqual(sheet['F20'].border.bottom.style, sheet['F24'].border.bottom.style)
 
     def test_a_deduction_is_only_a_label_and_an_amount(self):
         sheet = self.sheet(self.make_invoice([

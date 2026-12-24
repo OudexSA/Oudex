@@ -1,2 +1,2 @@
-__version__ = "4.5.1"
-APP_VERSION = "4.5.1"
+__version__ = "4.6.0"
+APP_VERSION = "4.6.0"

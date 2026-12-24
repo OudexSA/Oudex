@@ -1,6 +1,7 @@
 """Files made from several records: merged PDF, liquidation PDF, copies of attachments, Excel reports."""
 from __future__ import annotations
 
+from datetime import date, datetime
 import sys
 import unittest
 from pathlib import Path
@@ -20,7 +21,9 @@ from app.attachment_bundle_export import (
     export_mixed_bundle_combined_pdf,
     export_mixed_bundle_folder,
 )
-from app.exporters import export_table_to_excel
+from app.excel_report import Column
+from app.client_account import client_accounts, write_client_statement
+from app.exporters import export_client_balances_report, export_liquidation_detail_report, export_liquidations_situation_report, export_table_to_excel
 from app.liquidation_pdf import generate_liquidation_pdf
 from app.qt_ui import compat
 from app.qt_ui.i18n import manager
@@ -381,7 +384,7 @@ class ExcelReportTests(DocumentTestCase):
             second = export_table_to_excel([['autre', '', 4]], ['A', 'B', 'C'], first)
         self.assertEqual(str(self.target / 'liste_1.xlsx'), second)
         sheet = load_workbook(first).active
-        self.assertEqual((' =1+1', 'ab', 3), tuple(sheet.cell(2, column).value for column in (1, 2, 3)))
+        self.assertEqual((' =1+1', 'ab', 3), tuple(sheet.cell(7, column).value for column in (1, 2, 3)))
 
     def test_a_list_is_exported_with_its_totals_and_remembers_the_folder(self):
         _shipment_id, _liquidation_id, invoice_id = self.make_invoiced_shipment()
@@ -401,12 +404,119 @@ class ExcelReportTests(DocumentTestCase):
             page.export_list_excel()
         self.assertEqual([Path.home(), self.target], asked)
         self.assertEqual(2, opened.call_count)
-        rows = [[cell.value for cell in row] for row in load_workbook(self.target / 'paiements.xlsx').active.iter_rows()]
-        self.assertEqual(['2026-01-20', '2026-01-25'], [row[0] for row in rows[1:3]])
+        sheet = load_workbook(self.target / 'paiements.xlsx', data_only=True).active
+        rows = [[cell.value for cell in row] for row in sheet.iter_rows()]
+        self.assertEqual(['Date', datetime(2026, 1, 20), datetime(2026, 1, 25), 'TOTAL'], [row[0] for row in rows[5:9]], 'real dates')
+        self.assertEqual([300, 200, 500], sorted([row[7] for row in rows[6:9]], key=[300, 200, 500].index))
+        figures = {label: value for label, value in zip(rows[2], rows[3]) if label}
+        self.assertEqual({
+            'Total virements': 500, 'Affecté liquidations': 500, 'Hors liquidations': 0, 'Frais bancaires': 0, 'Reçu banque': 500,
+        }, figures)
+        self.assertEqual(('A7', 'A6:L8'), (sheet.freeze_panes, sheet.auto_filter.ref))
+
+    def test_totals_follow_the_filter_and_are_readable_without_calculation(self):
+        columns = [Column('Client'), Column('Montant', 'money', total=True)]
+        path = export_table_to_excel([['A', 10.5], ['B', 20]], columns, str(self.target / 'liste'), figures=[('Total', '30.50')])
+        formulas, results = (load_workbook(path, data_only=flag).active for flag in (False, True))
+        self.assertEqual(('=SUBTOTAL(109,B7:B8)', '=B9'), (formulas['B9'].value, formulas['A4'].value))
+        self.assertEqual((30.5, 30.5), (results['B9'].value, results['A4'].value))
+
+    def test_currencies_are_never_added_together(self):
+        columns = [Column('Client'), Column('Montant', 'money', total=True)]
+        path = export_table_to_excel([['A', 10], ['B', 20], ['C', 5]], columns, str(self.target / 'liste'), currencies=['EUR', 'USD', 'EUR'])
+        rows = list(load_workbook(path, data_only=True).active.iter_rows(min_row=6, values_only=True))
         self.assertEqual([
-            ['Indicateur', 'Valeur'], ['Total virements', '500.00'], ['Affecté liquidations', '500.00'], ['Hors liquidations', '0.00'],
-            ['Frais bancaires', '0.00'], ['Reçu banque', '500.00'],
-        ], [row[-2:] for row in rows[4:]])
+            ('Client', 'Devise', 'Montant'), ('A', 'EUR', 10), ('B', 'USD', 20), ('C', 'EUR', 5), ('TOTAL EUR', None, 15), ('TOTAL USD', None, 20),
+        ], rows)
+
+    def test_an_arabic_list_is_written_from_right_to_left(self):
+        manager().set_lang('ar')
+        self.addCleanup(manager().set_lang, 'fr')
+        self.make_invoiced_shipment()
+        page = ShipmentsPage(self.repo)
+        self.addCleanup(page.deleteLater)
+        target = str(self.target / 'liste.xlsx')
+        with mock.patch.object(QFileDialog, 'getSaveFileName', return_value=(target, '')), mock.patch.object(data_page, 'open_local_path'), \
+                mock.patch.object(data_page, 'show_info'), mock.patch.object(data_page, 'show_error', side_effect=AssertionError):
+            page.export_list_excel()
+            sheet = load_workbook(target).active
+            self.assertTrue(sheet.sheet_view.rightToLeft)
+            self.assertEqual(1, sheet['A4'].alignment.readingOrder, 'amounts keep their order')
+
+    def test_the_situation_of_the_liquidations_adds_up(self):
+        shipment_id, _liquidation_id, invoice_id = self.make_invoiced_shipment()
+        self.repo.save_payment(self.payment_payload(400, invoice_id))
+        self.repo.save_payment(self.payment_payload(50, payment_kind='UNASSIGNED'))
+        rows, payments = self.repo.liquidation_records(), self.repo.payment_records()
+        path = export_liquidations_situation_report(rows, str(self.target / 'situation'), {
+            'payment_rows': payments, 'non_liquidation_payments': [row for row in payments if row['non_liquidation_amount']]})
+        book = load_workbook(path, data_only=True)
+        self.assertEqual(['Situation', 'Suivi paiements', 'Synthèse Atlas Export', 'Paiements non affectés'], book.sheetnames)
+        labels = {row[0]: row[1:] for row in book['Synthèse Atlas Export'].iter_rows(values_only=True) if row[0]}
+        expected = rows[0]['collection_target_amount']
+        self.assertEqual(expected - 400, rows[0]['transfer_due'])
+        self.assertEqual((expected - 400, -50, expected - 450), tuple(labels[name][0] for name in (
+            'Total des restes par client', 'Moins : avances déjà reçues', 'Reste global à recevoir')))
+
+    def test_the_lines_of_a_liquidation_stay_separate_rows(self):
+        common = {'liquidation_id': 7, 'company': 'Atlas Export', 'client': 'Client Nord', 'liquidation_amount': 90, 'net_amount': 80}
+        lines = [{**common, 'line_type': 'Vente', 'line_amount': 100}, {**common, 'line_type': 'Déduction avant commission', 'line_amount': 10}]
+        book = load_workbook(export_liquidation_detail_report([common], lines, str(self.target / 'detail')), data_only=True)
+        sheet = book['Détail']
+        self.assertEqual([100, -10, 90], [sheet.cell(row, sheet.max_column).value for row in (7, 8, 9)])
+        self.assertFalse([area for area in sheet.merged_cells.ranges if area.max_row > 6], 'merged cells cannot be filtered')
+
+    def test_the_analysis_leaves_sales_without_weight_out_of_the_average_price(self):
+        common = {'company': 'Atlas Export', 'client': 'Client Nord', 'doc_date': '2026-01-20', 'liquidation_amount': 1000, 'net_amount': 800}
+        lines = [
+            {**common, 'liquidation_id': 1, 'line_type': 'Vente', 'net_weight': 1000, 'line_amount': 900},
+            {**common, 'liquidation_id': 1, 'line_type': 'Vente', 'net_weight': 0, 'line_amount': 100},
+            {**common, 'liquidation_id': 2, 'line_type': 'Vente', 'net_weight': 1000, 'line_amount': 1100},
+            {**common, 'liquidation_id': 2, 'line_type': 'Déduction avant commission', 'line_amount': 100},
+        ]
+        rows = [{**common, 'liquidation_id': number} for number in (1, 2)]
+        book = load_workbook(export_liquidation_detail_report(rows, lines, str(self.target / 'analysis')), data_only=True)
+        self.assertEqual([(1000, 0.9, None), (1000, 1.1, 0.8)], [row[-3:] for row in book['Synthèse'].iter_rows(7, 8, values_only=True)])
+        client = next(row for row in book['Analyse'].iter_rows(values_only=True) if row[0] == 'Client Nord')
+        self.assertEqual((2, 2000, 1.0, 2000), client[1:5])
+
+
+class ClientAccountTests(DocumentTestCase):
+    def test_money_received_without_a_trailer_is_taken_off_the_balance(self):
+        _shipment_id, _liquidation_id, invoice_id = self.make_invoiced_shipment()
+        self.repo.save_payment(self.payment_payload(400, invoice_id))
+        self.repo.save_payment(self.payment_payload(50, payment_kind='UNASSIGNED'))
+        account, = client_accounts(self.repo, today=date(2026, 3, 1))
+        expected = account.total('expected')
+        self.assertEqual((450, expected - 400, 50, expected - 450), (account.received, account.total('due'), account.to_deduct, account.balance))
+        self.assertEqual(account.total('due'), sum(account.ages))
+        self.assertEqual([], client_accounts(self.repo, 'Autre société'))
+
+        sheet = load_workbook(export_client_balances_report([account], str(self.target / 'balance')), data_only=True)['Balance âgée']
+        self.assertEqual((expected - 400, -50, expected - 450, 'À encaisser'), tuple(cell.value for cell in sheet[7])[7:11])
+        printed = ' '.join(self.printed(write_client_statement(self.repo, account, str(self.target / 'releve'))))
+        self.assertIn('Montants reçus non encore affectés à une remorque -50,00', printed)
+        self.assertIn('Solde à payer', printed)
+
+    def test_an_invoice_of_the_shipment_is_not_added_to_that_of_the_liquidation(self):
+        shipment_id, _liquidation_id, _invoice_id = self.make_invoiced_shipment()
+        other = self.repo.save_invoice(self.invoice_payload(shipment_id, None, 700, invoice_no='F-900'))
+        self.db.exec('UPDATE invoices SET shipment_id=? WHERE id=?', (shipment_id, other))
+        listed, debt = self.repo.liquidation_records()[0], self.repo.debt_records()[0]
+        self.assertEqual((listed['invoice_total'], listed['transfer_due']), (debt['invoice_total'], debt['due']))
+
+    def test_the_situation_of_a_shipment_says_what_comes_next(self):
+        done, _liquidation_id, invoice_id = self.make_invoiced_shipment()
+        waiting = self.shipment(77)
+
+        def steps() -> dict:
+            return {row['id']: row for row in self.repo.shipment_situation_rows([done, waiting])}
+
+        due = steps()[done]['due']
+        self.assertGreater(due, 0)
+        self.repo.save_payment(self.payment_payload(due, invoice_id))
+        self.assertEqual((due, 0), (steps()[done]['received'], steps()[done]['due']))
+        self.assertEqual((0, 0), (steps()[waiting]['has_liquidation'], steps()[waiting]['due']))
 
 
 if __name__ == '__main__':

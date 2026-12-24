@@ -190,10 +190,10 @@ class ListTests(PageTestCase):
         self.repo.save_payment(self.payment_payload(400, invoice_id, transfer_fee=5))
         self.repo.save_payment(self.payment_payload(250, payment_kind='UNASSIGNED'))
         path = export_payments_accounting_report(self.repo.payment_records(), str(self.folder / 'report.xlsx'))
-        rows = [row for row in load_workbook(path)['Ecritures_proposees'].iter_rows(values_only=True) if row[1] == 'BQ']
-        credits = sorted((row[2], row[6]) for row in rows if row[6])
-        self.assertEqual([('411', 400), ('4191', 250)], credits, 'money that settles no invoice is an advance')
-        self.assertEqual(650, sum(row[5] or 0 for row in rows))
+        rows = [row for row in load_workbook(path)['Écritures'].iter_rows(values_only=True) if row[1] == 'BQ']
+        credits = sorted((row[3], row[-1]) for row in rows if row[-1])
+        self.assertEqual([(411, 400), (4191, 250)], credits, 'money that settles no invoice is an advance')
+        self.assertEqual(650, sum(row[-2] or 0 for row in rows))
 
 
 class ReferenceWindowTests(PageTestCase):

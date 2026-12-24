@@ -7,30 +7,35 @@ from html import escape
 
 from app.invoice_data import french_date, percent, text
 from app.output_files import deliver, with_extension
-from app.pdf_generator import amount, pairs, table, write_pdf
+from app.pdf_generator import amount, figures, gap, letterhead, pairs, table, write_pdf
 
 
 def _section(title: str, content: str) -> str:
-    return f'<h3>{escape(title)}</h3>{content}'
+    return f'{gap(8)}<p style="font-size:11pt;font-weight:600;margin:0 0 4px 0">{escape(title)}</p>{gap(2)}{content}'
 
 
-def _amounts(title: str, currency: str, rows: list[tuple[str, float]], total: tuple[str, float]) -> str:
-    """Labels and amounts under one another. Rows of zero are left out."""
-    lines = [(label, amount(value)) for label, value in rows if value]
-    return table((title, currency), lines, (72, 28), 'lr', total=(total[0], amount(total[1])))
+def _calculation(currency: str, steps: list[tuple[str, float, bool]]) -> str:
+    """From the gross sales to what is still owed, in one column. Steps of zero are left out, results never."""
+    steps = [step for step in steps if step[1] or step[2]]
+    lines = [(label, amount(value)) for label, value, _result in steps]
+    return table(('Calcul', currency), lines, (72, 28), 'lr', strong=[index for index, step in enumerate(steps) if step[2]])
 
 
 def _sale_lines(record: dict, currency: str) -> str:
     lines = [
         (
-            text(line, 'description'), text(line, 'final_client_name'),
+            text(line, 'description'), text(line, 'final_client_name'), f"{line['boxes']:g}" if line['boxes'] else '',
             amount(line['net_weight']) if line['net_weight'] else '',
             amount(line['unit_price'], 3) if line['unit_price'] else '', amount(line['amount']),
         )
         for line in record['sale_lines']
     ]
-    headings = ('Désignation', 'Client final', 'Poids net (kg)', 'Prix unitaire', currency)
-    return table(headings, lines, (32, 24, 14, 12, 18), 'llrrr')
+    headings = ('Désignation', 'Client final', 'Colis', 'Poids net (kg)', 'Prix unitaire', currency)
+    total = ()
+    if len(lines) > 1:
+        boxes, weight = (sum(line[key] or 0 for line in record['sale_lines']) for key in ('boxes', 'net_weight'))
+        total = ('Total', '', f'{boxes:g}' if boxes else '', amount(weight) if weight else '', '', amount(sum(line['amount'] or 0 for line in record['sale_lines'])))
+    return table(headings, lines, (29, 22, 8, 14, 12, 15), 'llrrrr', total=total)
 
 
 def _payments(db, liquidation_id: int, currency: str, received: float) -> str:
@@ -59,47 +64,56 @@ def generate_liquidation_pdf(repository, liquidation_id: int, requested: str) ->
     summary, record = listed[0], repository.liquidation_record_by_id(liquidation_id)
     currency = summary['currency']
 
-    details = pairs([
-        ('Date de réception', french_date(summary['doc_date'])),
-        ('Société', summary['company']),
-        ('Partenaire', summary['partner']),
-        ('Client', summary['client']),
-        ('Remorque', summary['trailer_no']),
-        ('N° Expédition', summary['export_no']),
-        ('Facture', summary['invoice_no']),
-        ('Réf. partenaire', summary['partner_ref']),
-        ('Devise', currency),
-    ])
-    liquidation_amount = record['montant_liquidation']
-    base = _amounts('Vente', currency, [
-        ('Vente brute', record['gross_sales']),
-        (f"Remise commerciale {percent(record['commercial_discount_rate'])}", -record['commercial_discount_amount']),
-        ('Frais liquidation', -record['manual_fee_amount']),
-        ('TVA récupérable', record['tva_amount']),
-    ], ('Montant liquidation', liquidation_amount))
-    net = _amounts('Net', currency, [
-        ('Montant liquidation', liquidation_amount),
-        (f"Commission partenaire {percent(record['commission_rate'])}", -record['commission_amount']),
-        ('Dédouanement', -record['customs_amount']),
-        ('Montant rapprochement', record['other_manual_fee_amount']),
-    ], ('Net à facturer', record['net_amount']))
-    due = _amounts('Paiement', currency, [
-        ('Montant à encaisser', summary['collection_target_amount']),
-        ('Reçu', -summary['transfers_total']),
-    ], ('Reste', summary['transfer_due']))
+    company = repository.db.one('SELECT * FROM companies WHERE name=?', (summary['company'],))
+    logo = repository.db.company_logo_abs(company['id']) if company else ''
 
+    target, received, net = summary['collection_target_amount'], summary['transfers_total'], record['net_amount']
+    steps = [
+        ('Vente brute', record['gross_sales'], False),
+        (f"Remise commerciale {percent(record['commercial_discount_rate'])}", -record['commercial_discount_amount'], False),
+        ('Frais liquidation', -record['manual_fee_amount'], False),
+        ('TVA récupérable', record['tva_amount'], False),
+        ('Montant liquidation', record['montant_liquidation'], True),
+        (f"Commission partenaire {percent(record['commission_rate'])}", -record['commission_amount'], False),
+        ('Dédouanement', -record['customs_amount'], False),
+        ('Montant rapprochement', record['other_manual_fee_amount'], False),
+        ('Net à facturer', net, True),
+        # Only said when the invoice asks for something else than the net amount.
+        ('Montant à encaisser', target if abs(target - net) > 0.004 else 0, False),
+        ('Reçu', -received, False),
+        ('Reste', summary['transfer_due'], True),
+    ]
     title = f'Liquidation partenaire N° {liquidation_id}'
-    parts = [f'<h2 align="center">{escape(title)}</h2>', details]
+    parts = [
+        letterhead(dict(company) if company else {'name': summary['company']}, 'Liquidation partenaire', f"N° {liquidation_id}  ·  {french_date(summary['doc_date'])}",
+                   logo if logo and os.path.isfile(logo) else ''),
+        gap(8),
+        figures([
+            (label, f'{amount(value)} {currency}') for label, value in (
+                ('Montant liquidation', record['montant_liquidation']), ('Net à facturer', net), *([('Reçu', received)] if received else []), ('Reste à encaisser', summary['transfer_due']))
+        ]),
+        gap(4),
+        pairs([
+            ('Date de réception', french_date(summary['doc_date'])),
+            ('Client', summary['client']),
+            ('Partenaire', summary['partner']),
+            ('Remorque', summary['trailer_no']),
+            ('N° Expédition', summary['export_no']),
+            ('Facture', summary['invoice_no']),
+            ('Réf. partenaire', summary['partner_ref']),
+            ('Devise', currency),
+        ], columns=4),
+    ]
     if record['sale_lines']:
         parts.append(_section('Détail des ventes', _sale_lines(record, currency)))
-    parts.append(_section('Récapitulatif', f'{base}<br>{net}<br>{due}'))
+    parts.append(_section('Récapitulatif', _calculation(currency, steps)))
     if record['fee_lines']:
         fees = [(text(line, 'description') or text(line, 'category_label'), amount(line['amount'])) for line in record['fee_lines']]
         parts.append(_section('Détail des frais', table(('Libellé', currency), fees, (72, 28), 'lr')))
-    if summary['transfers_total']:
-        parts.append(_section('Paiements reçus', _payments(repository.db, liquidation_id, currency, summary['transfers_total'])))
+    if received:
+        parts.append(_section('Paiements reçus', _payments(repository.db, liquidation_id, currency, received)))
     if text(summary, 'notes'):
-        parts.append(_section('Notes', f"<p>{escape(text(summary, 'notes')).replace(chr(10), '<br>')}</p>"))
+        parts.append(_section('Notes', f"<p style=\"margin:0\">{escape(text(summary, 'notes')).replace(chr(10), '<br>')}</p>"))
 
     with tempfile.TemporaryDirectory(prefix='oudex_', ignore_cleanup_errors=True) as folder:
         built = os.path.join(folder, 'liquidation.pdf')

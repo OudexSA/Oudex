@@ -37,9 +37,9 @@ from ..compat import (
     show_warning,
     wait_cursor,
 )
-from ..i18n import set_widget_direction, tr, tr_text
+from ..i18n import TRANSLATIONS, get_lang, is_rtl, set_widget_direction, tr, tr_text
 from ..models.table_model import RecordTableModel
-from ..services.repositories import _natural_sort_key
+from ..services.repositories import _natural_sort_key, money
 from ..widgets.attachments import (
     AttachmentExportDialog,
     AttachmentManagerDialog,
@@ -52,6 +52,11 @@ from ..widgets.cards import SummaryChip
 from ..widgets.detail_dialog import RecordDetailDialog
 from ..widgets.table import ContainsFilterProxyModel, DataTable
 from .base_page import BasePage
+
+_EXCEL_KINDS = {
+    'export_no': 'code', 'trailer_no': 'code', 'remorque': 'code', 'invoice_no': 'code', 'bank_ref': 'code',
+    'currency': 'currency', 'id': 'id', 'due': 'due', 'transfer_due': 'due',
+}
 
 
 class FilterMenuButton(QPushButton):
@@ -839,6 +844,7 @@ class DataPage(BasePage):
         return self.visible_records()
 
     def export_list_excel(self) -> None:
+        from app.excel_report import currency_of
         from app.exporters import export_table_to_excel
 
         title, records = tr('btn_excel'), self.excel_records()
@@ -846,11 +852,38 @@ class DataPage(BasePage):
             show_warning(self, title, tr('summary_rows', count=0))
             return
         columns = [column for column in self.columns if column.get('key')]
-        headers = [tr(column.get('title_key') or '', column.get('title', column['key'])) for column in columns]
         data = [[record.get(column['key'], '') for column in columns] for record in records]
-        blank, metrics = [''] * max(0, len(headers) - 2), self.summary_metrics(records)
-        footer = [[*blank, tr('col_indicator'), tr('col_value')], *([*blank, *metric] for metric in metrics)] if metrics else None
-        self._save_excel(title, self.suggest_export_filename(), partial(export_table_to_excel, data, headers, footer_rows=footer))
+        self._save_excel(title, self.suggest_export_filename(), partial(
+            export_table_to_excel, data, [self._excel_column(column) for column in columns], figures=self.summary_metrics(records),
+            currencies=[currency_of(record) for record in records] if 'currency' in records[0] else (),
+            **self.excel_presentation(self.translated_page_title()),
+        ))
+
+    @staticmethod
+    def _excel_column(column: dict[str, Any]):
+        """The same column in a report. What it holds follows from its key and from how the list shows it."""
+        from app.excel_report import Column
+
+        key = column['key']
+        kind = (
+            _EXCEL_KINDS.get(key, 'money') if column.get('format') is money else 'weight' if column.get('align') == 'right' else 'date' if 'date' in key
+            else 'status' if 'statu' in key else 'long' if key == 'notes' else _EXCEL_KINDS.get(key, 'text')
+        )
+        return Column(tr(column.get('title_key') or '', column.get('title', key)), kind, total=kind in ('money', 'due', 'weight'))
+
+    def excel_presentation(self, title: str) -> dict[str, Any]:
+        """Title, active filters, words and direction of a list export: all in the language of the interface."""
+        from app.excel_report import Words
+
+        details = [
+            (combo._label.rstrip(' :'), self.current_filter_label(key, ''))
+            for key, combo in self.filter_widgets.items() if not self._is_all_export_token(self.current_filter_value(key, ''))
+        ]
+        search = self.search_edit.text().strip() if hasattr(self.search_edit, 'text') else ''
+        return {
+            'title': title, 'details': [*details, *([(tr('report_search'), search)] if search else [])], 'rtl': is_rtl(),
+            'words': Words(tr('report_total'), tr('report_exported'), TRANSLATIONS[get_lang()]['summary_rows'], tr('report_page'), tr('lbl_currency')),
+        }
 
     def summary_metrics(self, records: list[dict[str, Any]]) -> list[tuple[str, str]]:
         return []

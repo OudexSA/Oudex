@@ -1,6 +1,11 @@
 from __future__ import annotations
 
-from ..compat import show_info, show_warning
+from functools import partial
+
+from app.client_account import client_accounts, write_client_statement
+from app.logger import log_exception
+
+from ..compat import open_local_path, show_error, show_info, show_warning, wait_cursor
 from ..dialogs.ops_dialogs import CarrierDebtFormDialog
 from ..services.repositories import money, money_totals
 from ..i18n import tr
@@ -33,7 +38,44 @@ class ClientDebtsPage(DataPage):
         super().__init__(repository, parent)
         self.company_combo = self.add_combo_filter('Société', 'company', repository.company_options(), label_key='filter_company')
         self.client_combo = self.add_combo_filter('Client', 'client', self.party_items, label_key='filter_client')
+        self.add_action_button('Balance âgée', self.export_balances, text_key='btn_client_balances')
+        self.add_action_button('Relevé client', self.export_statement, text_key='btn_client_statement')
+        self.finalize_action_bar()
         self.refresh()
+
+    def export_balances(self):
+        from app.exporters import export_client_balances_report
+
+        title = tr('btn_client_balances')
+        company, client = self.current_filter_value('company', tr('all_feminine')), self.current_filter_value('client', tr('all_plural'))
+        accounts = client_accounts(self.repository, company, client)
+        if not accounts:
+            show_warning(self, title, tr('summary_rows', count=0))
+            return
+        self._save_excel(title, self.suggest_export_filename('Balance âgée clients'), partial(
+            export_client_balances_report, accounts, metadata={'company': company, 'client': client}))
+
+    def export_statement(self):
+        """The statement of the client and company of the selected row."""
+        record, title = self.selected_record(), tr('btn_client_statement')
+        if not record:
+            show_warning(self, tr('msg_selection'), tr('msg_select_row'))
+            return
+        wanted = (record['company'], record['client'], record['currency'] or 'EUR')
+        account = next(item for item in client_accounts(self.repository, *wanted[:2]) if (item.company, item.client, item.currency) == wanted)
+        name = self._clean_export_filename_part(f"Relevé {record['client']} {record['company']}")
+        path = self._ask_export_file(title, f'{name}.pdf', 'PDF (*.pdf)')
+        if not path:
+            return
+        try:
+            with wait_cursor():
+                path = write_client_statement(self.repository, account, path)
+        except Exception as exc:
+            log_exception('Client statement failed', exc)
+            show_error(self, title, tr('msg_export_failed', error=exc))
+        else:
+            open_local_path(path)
+            show_info(self, title, tr('msg_file_created', path=path))
 
     def summary_metrics(self, records):
         return [

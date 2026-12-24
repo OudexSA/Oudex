@@ -1,0 +1,15 @@
+name: An idea
+description: Something Oudex could do for your work
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need to do?
+      description: Tell us about the work itself. How do you do it today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How would you like Oudex to help?

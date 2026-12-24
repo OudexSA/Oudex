@@ -1494,9 +1494,11 @@ class Repository:
                            END
                        ), 2) AS liquidation_customs_amount,
                        ROUND(SUM(IFNULL(pl.commission_amount,0)), 2) AS commission_amount,
-                       ROUND(SUM(IFNULL(pl.net_amount,0)), 2) AS net_amount
+                       ROUND(SUM(IFNULL(pl.net_amount,0)), 2) AS net_amount,
+                       MAX(IFNULL(cu.code,'')) AS currency
                   FROM partner_liquidations pl
                   JOIN selected sel ON sel.shipment_id=pl.shipment_id
+                  LEFT JOIN currencies cu ON cu.id=pl.currency_id
                  WHERE IFNULL(pl.active,1)=1
                    AND pl.shipment_id IS NOT NULL
                  GROUP BY pl.shipment_id
@@ -1595,6 +1597,10 @@ class Repository:
                    IFNULL(co.name,'') AS company,
                    IFNULL(cl.name,'') AS client,
                    IFNULL(s.trailer_no,'') AS trailer_no,
+                   IFNULL(b.label,'') AS brand,
+                   IFNULL(s.arrival_weight,0) AS net_weight,
+                   lt.shipment_id IS NOT NULL AS has_liquidation,
+                   ct.shipment_id IS NOT NULL AS has_customs,
                    ROUND(IFNULL(lt.liquidation_amount,0),2) AS liquidation_amount,
                    ROUND(
                        CASE
@@ -1605,12 +1611,14 @@ class Repository:
                    ) AS customs_amount,
                    ROUND(IFNULL(lt.commission_amount,0),2) AS commission_amount,
                    ROUND(IFNULL(lt.net_amount,0),2) AS net_amount,
+                   IFNULL(lt.currency,'') AS currency,
                    IFNULL(ia.invoice_numbers,'') AS invoice_no,
                    IFNULL(ia.invoice_statuses,'') AS invoice_status
               FROM selected sel
               JOIN shipments s ON s.id=sel.shipment_id
               LEFT JOIN companies co ON co.id=s.company_id
               LEFT JOIN clients cl ON cl.id=COALESCE(s.partner_id, s.client_id)
+              LEFT JOIN brands b ON b.id=s.brand_id
               LEFT JOIN liquidation_totals lt ON lt.shipment_id=s.id
               LEFT JOIN customs_totals ct ON ct.shipment_id=s.id
               LEFT JOIN invoice_agg ia ON ia.shipment_id=s.id
@@ -1619,7 +1627,16 @@ class Repository:
             """,
             tuple(params),
         )
-        return [dict(r) for r in rows]
+        paid: dict[int, list[float]] = {}
+        for debt in self.debt_records():
+            amounts = paid.setdefault(int(debt['shipment_id'] or 0), [0.0, 0.0])
+            amounts[0] += float(debt['paid'] or 0)
+            amounts[1] += float(debt['due'] or 0)
+        records = []
+        for row in rows:
+            received, due = paid.get(int(row['id']), (0.0, 0.0))
+            records.append({**dict(row), 'received': round(received, 2), 'due': round(due, 2)})
+        return records
 
     def invoice_records(self, search: str = '', company: str = 'Toutes', client: str = 'Tous', status: str = 'Tous') -> list[dict[str, Any]]:
         params: list[Any] = []
@@ -1876,7 +1893,7 @@ class Repository:
                        GROUP_CONCAT(
                            CASE
                              WHEN a.invoice_id IS NOT NULL THEN IFNULL(i2.invoice_no, 'Facture #' || a.invoice_id) || ' (' || printf('%.2f', IFNULL(a.amount,0)) || ')'
-                             WHEN a.shipment_id IS NOT NULL THEN 'Expédition #' || a.shipment_id || ' (' || printf('%.2f', IFNULL(a.amount,0)) || ')'
+                             WHEN a.shipment_id IS NOT NULL THEN IFNULL(NULLIF(TRIM(IFNULL(s2.trailer_no,'')),''), 'Expédition ' || IFNULL(s2.export_no,'')) || ' (' || printf('%.2f', IFNULL(a.amount,0)) || ')'
                              ELSE NULL
                            END,
                            ' | '
@@ -3256,9 +3273,11 @@ class Repository:
                   LEFT JOIN currencies cu ON cu.id=pl.currency_id
                  WHERE {' AND '.join(where)}
             ),
-            invoice_basis AS (
+            invoice_candidates AS (
                 SELECT vic.liquidation_id,
                        vic.invoice_id,
+                       vic.source_priority,
+                       MIN(vic.source_priority) OVER (PARTITION BY vic.liquidation_id) AS best_source_priority,
                        ROUND(IFNULL(pl.net_amount,0),2) AS basis,
                        SUM(ROUND(IFNULL(pl.net_amount,0),2)) OVER (PARTITION BY vic.invoice_id) AS basis_total,
                        COUNT(*) OVER (PARTITION BY vic.invoice_id) AS liquidation_count
@@ -3266,6 +3285,13 @@ class Repository:
                   JOIN partner_liquidations pl ON pl.id=vic.liquidation_id
                  WHERE IFNULL(pl.active,1)=1
                    AND IFNULL(vic.advance_only,0)=0
+            ),
+            -- As in liquidation_records: the invoice of the liquidation itself comes before those that
+            -- are only linked to its shipment, otherwise the same debt is counted twice.
+            invoice_basis AS (
+                SELECT liquidation_id, invoice_id, basis, basis_total, liquidation_count
+                  FROM invoice_candidates
+                 WHERE source_priority=best_source_priority
             ),
             invoice_rollup AS (
                 SELECT ib.liquidation_id,

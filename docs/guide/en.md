@@ -542,6 +542,17 @@ This page compares what each client or partner owes with what has been paid. It 
 | [[status_value_open]] | An amount remains to be paid |
 | [[status_value_settled]] | Paid. A remainder of up to 3 is accepted |
 
+### Find the real balance
+
+A client may have sent money that is not assigned to any trailer yet. Two documents take it into account:
+
+- [[btn_client_balances]] creates an Excel workbook: for each client, what remains by age, the amounts received to deduct and the real balance. The second sheet lists the trailers to follow, from the oldest to the most recent.
+- [[btn_client_statement]] creates a PDF to send to the client of the selected row.
+
+= Real balance = remaining on the trailers − amounts received and not assigned
+
+> tip: Assign the waiting transfers first: the statement is then clearer for the client.
+
 ## Carrier debts
 
 Each shipment has a row for the cost of its transport.
@@ -641,16 +652,18 @@ This page puts the documents of one or more trailers in a single PDF, in the ord
 
 # {#reports} Reports
 
-All the reports open in Excel, except the printable liquidation in PDF. They use the visible rows and are in French.
+All the reports open in Excel, except the liquidation and the client statement, in PDF. They use the visible rows and are in French; the lists follow the language of the interface. The filters used and the key amounts are at the top of each sheet. Filter the table in Excel: the totals follow. Each sheet prints on A4 paper.
 
 | Report | Where | Content |
 | [[btn_excel]] | Every list | The rows and columns on the screen |
-| [[btn_shipments_situation_export]] | [[nav_shipments]] | Financial summary of the shipments |
+| [[btn_shipments_situation_export]] | [[nav_shipments]] | Amounts, payments and next step of each shipment |
 | [[btn_shipments_status_export]] | [[nav_shipments]] | Documents present and missing |
 | [[btn_liquidations_situation_export]] | [[nav_liquidations]] | Summary of the liquidations and their payment |
-| [[btn_liquidation_detail_excel]] | [[nav_liquidations]] | Detail of the calculation |
+| [[btn_liquidation_detail_excel]] | [[nav_liquidations]] | Detail of the calculation, average prices and analysis |
 | [[btn_pdf]] | [[nav_liquidations]] | Printable liquidation |
 | [[btn_accounting_report]] | [[nav_payments]] | Transfers, fees and accounts |
+| [[btn_client_balances]] | [[nav_client_debts]] | Real balance and age of the debts |
+| [[btn_client_statement]] | [[nav_client_debts]] | Statement of account in PDF |
 
 # {#data} Data and backups
 

@@ -1,0 +1,30 @@
+name: Something does not work
+description: A crash, a wrong amount, a text that is not translated...
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you. Please never attach real data (database, invoices, names of clients). French, English, Spanish and Arabic are welcome.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      description: The steps, if possible with the invented data of tools/make_demo_database.py.
+      placeholder: |
+        1. Open Invoices
+        2. Click ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Oudex and of Windows
+      placeholder: Oudex 4.6.0, Windows 11
+    validations:
+      required: true

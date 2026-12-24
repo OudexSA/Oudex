@@ -18,11 +18,14 @@
 
 ---
 
-**Oudex** is a Windows desktop application for export and trading companies. It follows every shipment from the loading to the last payment: reference data, shipments, customs clearance, partner liquidations, invoices, payments, debts, and the documents that go with them.
+**Oudex replaces the pile of spreadsheets of an export company.** It follows every trailer from the loading to the last payment, and answers the questions that matter: which file is blocked, what each client really owes, and what is left once customs and commission are paid.
 
-The interface is in **French, English, Spanish and Arabic** (right to left). The data stay on the computer, in a SQLite file.
+- **Free and open source**, without account, subscription or cloud: the data stay on your computer, in one SQLite file.
+- **Four languages**: French, English, Spanish and Arabic, with a real right-to-left interface.
+- **Made for consignment sales**: partner liquidations, commission, customs costs, advances, split payments.
+- **Documents ready to send**: invoices with your own template, client statements, reports for the accountant.
 
-What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+Try it in two minutes with [invented data](#try-it-with-invented-data). If Oudex is useful to you, a ⭐ helps other companies find it.
 
 ## Screenshots
 
@@ -33,6 +36,8 @@ All the data in the pictures are invented.
 | ![Dashboard](docs/screenshots/dashboard-overview.png) | ![Shipments](docs/screenshots/shipments-workspace.png) |
 | **Settings, backups and updates** | **Arabic interface** |
 | ![Settings](docs/screenshots/update-backup-center.png) | ![Arabic interface](docs/screenshots/arabic-interface.png) |
+| **Aged balance of the clients (Excel)** | **Client statement (PDF)** |
+| ![Aged balance](docs/screenshots/aged-balance.png) | ![Client statement](docs/screenshots/client-statement.png) |
 
 ## What it does
 
@@ -42,9 +47,10 @@ The work follows one chain: **references → shipments → customs → liquidati
 - **Partner liquidations**: gross sales, discount, fees, recoverable VAT, commission, customs costs and net amount to invoice.
 - **Invoices** for one or several trailers, and advance invoices, exported to Excel and PDF with the template of each company.
 - **Payments** for one invoice, split between several invoices or trailers, or received before the invoice exists. Statuses and amounts due follow.
-- **Client and carrier debts**, with totals per currency.
+- **Client and carrier debts**, with totals per currency, the aged balance of the clients and a statement ready to send.
 - **Attachments** on every record, and one merged PDF with all the documents of a file.
-- **Excel reports**, backups, restore, and optional updates over the internet.
+- **Excel reports** that follow the filters and print on A4: next step of each shipment, average price per kilo, proposed accounting entries.
+- **Backups**, restore, and optional updates over the internet.
 
 The illustrated user guide describes every page: [English](docs/Oudex_User_Guide_EN.pdf), [French](docs/Oudex_User_Guide_FR.pdf), [Arabic](docs/Oudex_User_Guide_AR.pdf). The program opens the one of its language.
 
@@ -95,7 +101,7 @@ powershell -ExecutionPolicy Bypass -NoProfile -File .\build_installer.ps1
 
 The installer is written to `installer_out`. The version comes from `manifest.json` (`app.version`); the script copies it into `app/version.py` and `Oudex.iss`. Nothing is downloaded unless you add `-InstallTools`.
 
-`python tools/make_release.py` prepares a whole release in `release/<version>`: the sources, their ZIP, the installer and the SHA-256 sums. It stops if a file to publish holds a private value. Installed programs find the new version once a release with the tag `v<version>` holds this installer, under the same name.
+`python tools/make_release.py` prepares a whole release in `release/<version>`: the sources, their ZIP, the installer and the SHA-256 sums. It stops if a file to publish holds a private value. On GitHub, a tag `v<version>` does the same and publishes the release ([release.yml](.github/workflows/release.yml)). Installed programs find the new version once a release with the tag `v<version>` holds this installer, under the same name.
 
 ## Updates and device tracking
 
@@ -110,7 +116,7 @@ Device tracking is **off**, and no other server is contacted. To use it, or an u
   "github_repository": "OudexSA/Oudex",
   "update_manifest_url": "https://…/manifest.json",
   "contact": { "page": "https://…", "email": "…", "videos": "https://…" },
-  "app": { "version": "4.5.1", "drive_file_id": "…", "filename": "Oudex_Setup_4.5.1.exe", "sha256": "…" },
+  "app": { "version": "4.6.0", "drive_file_id": "…", "filename": "Oudex_Setup_4.6.0.exe", "sha256": "…" },
   "telemetry": { "enabled": true, "webhook_url": "https://script.google.com/macros/s/…/exec", "token": "…", "heartbeat_interval_hours": 2 }
 }
 ```
@@ -137,7 +143,8 @@ app/
   invoice_templates.py        reads templates/ and chooses the template of a company
   invoice_template_export.py  Excel and PDF invoices
   attachment_bundle_export.py merged files
-  exporters.py                Excel reports
+  client_account.py           what each client really owes, and the statement
+  exporters.py, excel_report.py  what the Excel reports contain, and how they look
   liquidation_pdf.py, pdf_generator.py
   qt_ui/
     main_window.py, theme.py, i18n.py
@@ -154,7 +161,7 @@ build_installer.ps1, Oudex.iss
 
 ## Contributing
 
-Bug reports and pull requests are welcome. Please run the tests, add one for what you fix, and give every new text in the four languages (`app/qt_ui/i18n.py`).
+Bug reports, translations, invoice templates and pull requests are welcome: [CONTRIBUTING.md](.github/CONTRIBUTING.md) helps you start in five minutes. Questions and ideas go to the [discussions](https://github.com/OudexSA/Oudex/discussions).
 
 Never put real data in an issue or in a pull request: no database, no screenshot of real clients, no token, no `*.private.*` file.
 

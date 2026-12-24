@@ -142,6 +142,7 @@ class LiquidationsPage(DataPage):
             rapprochement_amount = float(record.get('other_manual_fee_amount', record.get('other_manual_fees') or 0) or 0)
             common = {
                 'liquidation_id': rid,
+                'currency': record.get('currency_code') or '',
                 'doc_date': record.get('doc_date') or '',
                 'company': record.get('company_name') or '',
                 'sale_mode': record.get('shipment_sale_mode') or '',

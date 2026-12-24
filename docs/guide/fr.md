@@ -542,6 +542,17 @@ Cette page compare ce que doit chaque client ou partenaire à ce qui a été pay
 | [[status_value_open]] | Il reste un montant à payer |
 | [[status_value_settled]] | Payée. Un reste de 3 au plus est accepté |
 
+### Connaître le vrai solde
+
+Un client peut avoir envoyé de l’argent qui n’est encore affecté à aucune remorque. Deux documents en tiennent compte :
+
+- [[btn_client_balances]] crée un classeur Excel : pour chaque client, le reste par ancienneté, les montants reçus à déduire et le solde réel. La deuxième feuille liste les remorques à suivre, de la plus ancienne à la plus récente.
+- [[btn_client_statement]] crée un PDF à envoyer au client de la ligne sélectionnée.
+
+= Solde réel = reste sur les remorques − montants reçus non affectés
+
+> tip: Affectez d’abord les virements en attente : le relevé est alors plus clair pour le client.
+
 ## Dettes transporteurs
 
 Chaque expédition a une ligne pour le coût de son transport.
@@ -641,16 +652,18 @@ Cette page réunit les documents d’une ou de plusieurs remorques dans un seul 
 
 # {#reports} Rapports
 
-Tous les rapports s’ouvrent dans Excel, sauf la liquidation imprimable en PDF. Ils reprennent les lignes visibles et sont en français.
+Tous les rapports s’ouvrent dans Excel, sauf la liquidation et le relevé client, en PDF. Ils reprennent les lignes visibles et sont en français ; les listes suivent la langue de l’interface. En haut de chaque feuille se trouvent les filtres utilisés et les montants clés. Filtrez le tableau dans Excel : les totaux suivent. Chaque feuille s’imprime en format A4.
 
 | Rapport | Où | Contenu |
 | [[btn_excel]] | Toutes les listes | Les lignes et colonnes à l’écran |
-| [[btn_shipments_situation_export]] | [[nav_shipments]] | Synthèse financière des expéditions |
+| [[btn_shipments_situation_export]] | [[nav_shipments]] | Montants, paiements et étape suivante de chaque expédition |
 | [[btn_shipments_status_export]] | [[nav_shipments]] | Documents présents et manquants |
 | [[btn_liquidations_situation_export]] | [[nav_liquidations]] | Synthèse des liquidations et de leur paiement |
-| [[btn_liquidation_detail_excel]] | [[nav_liquidations]] | Détail du calcul |
+| [[btn_liquidation_detail_excel]] | [[nav_liquidations]] | Détail du calcul, prix moyens et analyse |
 | [[btn_pdf]] | [[nav_liquidations]] | Liquidation imprimable |
 | [[btn_accounting_report]] | [[nav_payments]] | Virements, frais et comptes |
+| [[btn_client_balances]] | [[nav_client_debts]] | Solde réel et ancienneté des dettes |
+| [[btn_client_statement]] | [[nav_client_debts]] | Relevé de compte en PDF |
 
 # {#data} Données et sauvegardes
 

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A question
+    url: https://github.com/OudexSA/Oudex/discussions
+    about: Ask how to do something, or tell how you use Oudex.

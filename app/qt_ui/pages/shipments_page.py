@@ -325,6 +325,8 @@ class ShipmentsPage(DataPage):
         self._save_excel(title, self.suggest_export_filename('Situation expéditions'), write)
 
     def export_dossier_status_excel(self) -> None:
+        from app.client_account import days_since
+        from app.excel_report import Column
         from app.exporters import export_table_to_excel
 
         title, rows = tr('btn_shipments_status_export'), self.visible_records()
@@ -336,18 +338,19 @@ class ShipmentsPage(DataPage):
         no_value = tr('value_no', 'Non')
         complete_value = tr('ship_status_complete', 'Complet')
         incomplete_value = tr('ship_status_incomplete', 'Incomplet')
-        headers = [
-            tr('col_export_no', 'Expédition'),
-            tr('col_date', 'Date'),
-            tr('col_company', 'Société'),
-            tr('col_client', 'Client'),
-            tr('col_trailer', 'Remorque'),
-            tr('col_status', 'Statut expédition'),
-            tr('ship_status_file_state', 'État dossier'),
-            tr('ship_status_liquidation', 'Liquidation'),
-            tr('ship_status_customs_invoice', 'Facture douane'),
-            tr('ship_status_invoice_client', 'Facture client'),
-            tr('ship_status_payment', 'Ordre de virement'),
+        columns = [
+            Column(tr('col_export_no', 'Expédition'), 'code'),
+            Column(tr('col_date', 'Date'), 'date'),
+            Column(tr('col_company', 'Société')),
+            Column(tr('col_client', 'Client')),
+            Column(tr('col_trailer', 'Remorque'), 'code'),
+            Column(tr('col_status', 'Statut expédition'), 'status'),
+            Column(tr('ship_status_file_state', 'État dossier'), 'status'),
+            Column(tr('ship_status_liquidation', 'Liquidation'), 'status'),
+            Column(tr('ship_status_customs_invoice', 'Facture douane'), 'status'),
+            Column(tr('ship_status_invoice_client', 'Facture client'), 'status'),
+            Column(tr('ship_status_payment', 'Ordre de virement'), 'status'),
+            Column(tr('ship_status_days'), 'int', optional=True),
         ]
 
         data = []
@@ -370,9 +373,14 @@ class ShipmentsPage(DataPage):
                 yes_value if has_customs else no_value,
                 yes_value if has_invoice else no_value,
                 yes_value if has_payment else no_value,
+                None if file_status == complete_value else days_since(record.get('date')),
             ])
 
-        self._save_excel(title, self.suggest_export_filename('État dossiers expéditions'), partial(export_table_to_excel, data, headers))
+        complete = sum(line[6] == complete_value for line in data)
+        self._save_excel(title, self.suggest_export_filename('État dossiers expéditions'), partial(
+            export_table_to_excel, data, columns, **self.excel_presentation(title),
+            figures=[(complete_value, str(complete)), (incomplete_value, str(len(data) - complete))],
+        ))
 
     def _open_context_menu(self, pos) -> None:
         index = self.table.indexAt(pos)

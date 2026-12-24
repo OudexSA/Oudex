@@ -253,13 +253,12 @@ Export note:
 - In liquidation list/situation calculations, invoice coverage honors source priority. A direct `partner_liquidations.invoice_id` wins over shipment/link-derived invoice coverage for the same liquidation, so a detailed invoice is not added together with a shared/linked invoice when computing `Reste à transférer`.
 - Advance-like invoices are not treated as normal `invoices.shipment_id` / `invoice_shipment_links` invoice coverage. A facture avance is detected through active `invoice_advance_allocations`, payments with shipment/liquidation allocations, or advance/acompte notes, and its accounting effect must come from `client_payment_allocations` / `invoice_advance_allocations`.
 - The workbook contains:
-  - `Synthèse`: one row per liquidation with date de réception, société, mode de vente, client, remorque, expédition, montant liquidation, commission, dédouanement, net à facturer, montant rapprochement.
-  - `Détail`: one row per sale line, with shared shipment/liquidation columns merged vertically for visual grouping; the `Type ligne` column also merges repeated `Vente` rows inside the same liquidation block. The detail sheet keeps line quantities/weights/PU/montant ligne plus remise, frais manuels, TVA récupérable, montant liquidation, commission, dédouanement, montant rapprochement, net à facturer.
-- The liquidation `Situation` workbook includes an `Observation` column. For split shipments with customs, it shows: `Dédouanement lié à une expédition fractionnée`.
-- The liquidation `Situation` workbook compares company payment totals against liquidation-level coverage. Payments recorded for the filtered company/client but not linked to any liquidation coverage are not applied to `Montant transféré`; they are shown separately in the metadata (`Virements société`, `Affecté liquidations`, `Hors liquidations`) and in a `Paiements non affectés` sheet. This prevents unlinked advance/direct payments from being silently counted against an arbitrary liquidation.
-- The liquidation `Situation` workbook now adds one `Synthese <société>` sheet per exported company. This sheet is the business summary for normal users: chiffre d'affaires / montant liquidation, net à facturer, montant attendu, virements enregistrés, frais, reçu banque, reste global, client-by-client expected/paid/rest amounts, and a final reconciliation for global advances or payments not allocated to a specific client liquidation. This company summary sheet must not freeze the first 15 rows; it should scroll normally.
+  - `Synthèse`: one row per liquidation with its identity and all its amounts (discount, manual fees and VAT only when there are some).
+  - `Détail`: one row per sale line, with the product, the final client, quantities, weights, unit price and amount. No merged cells and no amounts of the whole liquidation, so its totals are always right.
+- The liquidation `Situation` workbook has a sheet `Situation` (amounts) and a sheet `Suivi paiements` (invoice status, gap, advances, payment detail, observation). For split shipments with customs, it shows: `Dédouanement lié à une expédition fractionnée`.
+- The liquidation `Situation` workbook compares company payment totals against liquidation-level coverage. Payments recorded for the filtered company/client but not linked to any liquidation coverage are not applied to `Montant transféré`; they are shown separately in the company summary and in a `Paiements non affectés` sheet. This prevents unlinked advance/direct payments from being silently counted against an arbitrary liquidation.
+- The liquidation `Situation` workbook now adds one `Synthèse <société>` sheet per exported company. This sheet is the business summary for normal users: chiffre d'affaires / montant liquidation, net à facturer, montant attendu, virements enregistrés, frais, reçu banque, reste global, client-by-client expected/paid/rest amounts, and a final reconciliation for global advances or payments not allocated to a specific client liquidation. This company summary sheet must not freeze the first 15 rows; it should scroll normally.
 
-- Top metadata rows (`Lignes exportées`, filters, export time) must stay unmerged; width calculation must include rows 3-5 and use displayed Excel text so `Colis`, `P. brut`, `P. net`, and `PU` stay compact.
 
 ### 5.4 Several Final Clients for One Shipment
 
@@ -489,18 +488,22 @@ Important for shipments page:
 
 Important current Excel export behavior:
 
-- Generic page Excel exports now use a shared professional style:
-  - dark blue header
-  - light zebra rows
-  - no body text wrapping by default
-  - fixed compact row heights
-  - widths based on content with sane limits
+- `app/report_palette.py` holds the colours of the interface for the documents. `app/excel_report.py` decides how every workbook looks (`Report`, `Sheet`, `Column`, `Sum`); `app/exporters.py` only says what each report contains. Never style a cell in `exporters.py`
+- Every sheet: rows 1-4 are the title band (title, filters, labels, key figures), row 6 the headings, data from row 7. One long table is frozen and filtered below its headings (`keep_headings`); the company summaries scroll normally
+- `Column(kind)` gives the format: dates and amounts must stay real dates and numbers. Totals are `SUBTOTAL(109, ...)`, so they follow the filter; with several currencies there is one `SUMIF` total per currency
+- `Report.save` writes the result beside each formula, because phones and the protected view do not calculate. Write formulas only through `Sheet.formula(...)` or a `(formula, result)` value
+- `app/client_account.py` holds the accounts of the clients (`client_accounts`), used by the aged balance and by the statement PDF. Balance = expected on all the trailers − everything received; `to_deduct` is what was received but not taken off an open trailer. It must always equal the payments of the page Paiements
+- `debt_records` and `liquidation_records` must use the same rule for the invoice of a liquidation (best `source_priority` only), otherwise a debt is counted twice
+- `arrival_weight` is the net weight of the shipment, not a weight after a loss: never report a "loss" from it
+- Average prices leave out the sale lines without a weight
+- No merged cells in the tables: they would break sorting and filtering. Only the key figures of the band are merged
+- PDF documents share `letterhead`, `figures`, `pairs` and `table` of `app/pdf_generator.py`
 - Exported Excel files should auto-open after successful export from the Qt pages
 - `DataPage._save_excel(title, suggested, write)` asks for the file, lets `write` create the report and opens it; `_ask_export_file()` is used for the other formats. Reports are saved through `exporters._save()`, so a report still open in Excel never makes the export fail
-- Reports and PDF documents are in French; only the headings of a list export follow the language of the interface
+- Reports and PDF documents are in French; only a list export follows the language of the interface (title, headings, right to left in Arabic)
 - Payments accounting report: the proposed entry credits `411` when the payment has an invoice number, `4191` otherwise
 - Suggested export filenames should be human-readable, use spaces instead of `_` / `-`, start cleanly, and reflect active filters when possible
-- The payments accounting workbook summary cards on sheet 1 must stay compact on one line; do not reintroduce multi-line summary cells that make rows 3 and 4 too tall
+- The payments accounting workbook has the sheets `Virements`, `Lettrage`, `Écritures` and `Par mois`; the entries are one continuous table, three lines per payment (two without fees)
 
 ## 9. Updates and Datapacks
 

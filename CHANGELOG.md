@@ -1,5 +1,39 @@
 # Changelog
 
+## 4.6.0 — 2026-12-24
+
+New reports say what each client really owes, and every Excel report and PDF document has a new layout, in the colours of the interface.
+
+### Accounts of the clients
+
+- *Aged balance* (page Client debts, Excel): for each client, what remains on the trailers by age, the money received that is not assigned yet, and the real balance. A second sheet lists the open trailers, the oldest first, with what to do for each.
+- *Client statement* (page Client debts, PDF): a statement ready to send, with the trailers to pay, the transfers received, the balance and the bank details of the company.
+- Corrected: the page Client debts counted a debt twice when a trailer had its own invoice and was also linked to another one, such as an advance. It now shows the same amounts as the page Liquidations.
+
+### More useful reports
+
+- *Shipments situation*: brand, net weight, amounts received and due, and the next step of each file (to clear, to liquidate, to invoice, to collect, done) with its age.
+- *Liquidation detail*: weight sold, average price and net amount per kilo, and a sheet *Analyse* by client, month, company and final client.
+- *Accounting report*: a sheet by month and company with the rate of the bank fees, and the share of each invoice in a transfer.
+- *File status*: days since the loading for incomplete files. *Liquidations situation*: age of what remains.
+- *Liquidation PDF*: number of packages and totals of the sale lines.
+
+### Excel
+
+- A dark title band gives the title, the filters used, the export date and the key figures, as the cards of the dashboard. Statuses are green, yellow or red, and amounts still due are red.
+- Dates and amounts are real dates and numbers. The totals and the key figures follow the filter of the table, and their results are also readable on a phone, in a preview and in the protected view.
+- Every sheet prints on A4 pages at full width, with its headings on each page and a page number. Texts are no longer cut, and long lists of invoices or trailers are wrapped between two references.
+- List exports follow the language of the interface, right to left in Arabic.
+- Amounts in different currencies are never added together: there is one total per currency in all the reports.
+- *Liquidations situation*: the 21 columns are now two readable sheets, the amounts and the follow-up of the payments, then one page per company and the payments still to assign.
+- *Liquidation detail*: no merged cells any more, so the lines can be sorted and filtered. The product and the final client of each line are included.
+- *Accounting report*: the proposed entries are one continuous table with the document, the account, the invoice and the trailer, ready to be filtered or copied.
+
+### PDF
+
+- Partner liquidation: company logo and details, key figures, and one calculation from the gross sales to the remaining amount.
+- Invoices of companies without a template of their own, with or without Excel: same new style. The templates of the companies are unchanged.
+
 ## 4.5.1 — 2026-12-22
 
 Oudex follows every shipment from the loading to the last payment: reference data, shipments, customs clearance, partner liquidations, invoices, payments, debts, and the documents that go with them. The interface is in French, English, Spanish and Arabic (right to left), and the data stay on the computer, in a SQLite file.

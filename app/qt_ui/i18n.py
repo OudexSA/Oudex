@@ -1665,6 +1665,13 @@ TRANSLATIONS['fr'].update({
     'ship_status_filtered_total': 'Expéditions filtrées',
     'ship_status_payment': 'Ordre de virement',
     'value_yes': 'Oui',
+    'btn_client_balances': 'Balance âgée',
+    'btn_client_statement': 'Relevé client',
+    'ship_status_days': 'Jours depuis le chargement',
+    'report_total': 'TOTAL',
+    'report_exported': 'Exporté le',
+    'report_page': 'Page',
+    'report_search': 'Recherche',
     'value_no': 'Non',
 })
 
@@ -1674,6 +1681,13 @@ TRANSLATIONS['en'].update({
     'ship_status_filtered_total': 'Filtered shipments',
     'ship_status_payment': 'Transfer order',
     'value_yes': 'Yes',
+    'btn_client_balances': 'Aged balance',
+    'btn_client_statement': 'Client statement',
+    'ship_status_days': 'Days since loading',
+    'report_total': 'TOTAL',
+    'report_exported': 'Exported on',
+    'report_page': 'Page',
+    'report_search': 'Search',
     'value_no': 'No',
 })
 
@@ -1683,6 +1697,13 @@ TRANSLATIONS['es'].update({
     'ship_status_filtered_total': 'Expediciones filtradas',
     'ship_status_payment': 'Orden de transferencia',
     'value_yes': 'Sí',
+    'btn_client_balances': 'Saldos por antigüedad',
+    'btn_client_statement': 'Extracto cliente',
+    'ship_status_days': 'Días desde la carga',
+    'report_total': 'TOTAL',
+    'report_exported': 'Exportado el',
+    'report_page': 'Página',
+    'report_search': 'Búsqueda',
     'value_no': 'No',
 })
 
@@ -1692,6 +1713,13 @@ TRANSLATIONS['ar'].update({
     'ship_status_filtered_total': '\u0627\u0644\u0634\u062d\u0646\u0627\u062a \u0627\u0644\u0645\u0641\u0644\u062a\u0631\u0629',
     'ship_status_payment': '\u0623\u0645\u0631 \u0627\u0644\u062a\u062d\u0648\u064a\u0644',
     'value_yes': '\u0646\u0639\u0645',
+    'btn_client_balances': 'أعمار الديون',
+    'btn_client_statement': 'كشف حساب',
+    'ship_status_days': 'الأيام منذ الشحن',
+    'report_total': 'المجموع',
+    'report_exported': 'تاريخ التصدير:',
+    'report_page': 'صفحة',
+    'report_search': 'بحث',
     'value_no': '\u0644\u0627',
 })
 
