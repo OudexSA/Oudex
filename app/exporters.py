@@ -10,6 +10,7 @@ from typing import Any, Iterable, Sequence
 
 from app.client_account import AGES, Account, days_since
 from app.excel_report import Column, Report, Sum, Words, currency_of, money_text, number, safe_text
+from app.partner_view import STATEMENTS, WINDOWS, Season
 
 _AMOUNT = re.compile(r'-?[\d ]+\.\d\d')      # as the lists show it
 _PLAIN_AMOUNT = re.compile(r'(?<![\w.])\d+\.\d\d(?!\w)')
@@ -546,4 +547,48 @@ def export_client_balances_report(accounts: list[Account], path: str, metadata: 
         chase.finish('Remorques à suivre, de la plus ancienne à la plus récente', details, [
             Sum('Montant', 'Montant'), Sum('Reçu', 'Reçu'), Sum('Reste', 'Reste')], _only(account.currency for account, _line in owed))
         chase.keep_headings()
+    return report.save(path)
+
+
+# ----------------------------------------------------------------------
+# The season of a partner
+# ----------------------------------------------------------------------
+def export_partner_report(season: Season, path: str, metadata: dict | None = None) -> str:
+    """The windows of the partner: for each one the totals, then the trailers."""
+    title = 'Rapport partenaire'
+    report = Report(title)
+    details = _details(metadata or {}, ('Partenaire', 'partner'), ('Société', 'company'), ('Client', 'client')) or [('Périmètre', 'toute la saison')]
+    names = {'received': 'Reçues', 'sold': 'Vendues', 'to_pay': 'À payer', 'to_collect': 'À encaisser', 'customs': 'Douane'}
+
+    def column(heading: str, key: str, kind: str) -> Column:
+        return Column(heading, kind, total=kind in ('money', 'due', 'weight') or key in ('trailers', 'to_liquidate'))
+
+    for window, (heading, totals, trailers, figures) in STATEMENTS.items():
+        by = WINDOWS[window]
+        first = 'Société' if by == 'company' else 'Client'
+        groups = season.groups(window)
+        if not groups:
+            continue
+        shown = {key: name for name, key, _kind, _width in totals}
+        sums = [Sum(shown[key], shown[key]) for key in figures if key != 'trailers']
+        sheet = report.sheet(names[window])
+        sheet.table([Column(first), *(column(name, key, kind) for name, key, kind, _width in totals), Column('Partenaire')],
+                    [[group[by] or 'Non renseigné', *(group[key] for _name, key, _kind, _width in totals), group['partner']] for group in groups],
+                    currencies=[group['currency'] for group in groups])
+        if window == 'to_pay':
+            sheet.note('Solde à payer = reste sur les remorques, moins les avances déjà transférées et non encore déduites.')
+        if window == 'to_collect':
+            sheet.note('Encaissé : les montants saisis dans l’onglet Mouvements. Une avance sans remorque règle les ventes les plus anciennes.')
+        sheet.finish(heading, details, sums, _only(group['currency'] for group in groups))
+        sheet.keep_headings()
+
+        rows = sorted(season.rows(window), key=lambda row: (row[by].casefold(), str(row['date'] or '')))
+        if rows:
+            listed = {name for name, _key, _kind, _width in trailers}
+            sheet = report.sheet(f'{names[window]} - remorques')
+            sheet.table([Column(first), *(column(name, key, kind) for name, key, kind, _width in trailers)],
+                        [[row[by] or 'Non renseigné', *(row[key] for _name, key, _kind, _width in trailers)] for row in rows],
+                        currencies=[row['currency'] for row in rows])
+            sheet.finish(f'{heading} : détail', details, [item for item, key in zip(sums, [key for key in figures if key != 'trailers']) if shown[key] in listed], _only(row['currency'] for row in rows))
+            sheet.keep_headings()
     return report.save(path)

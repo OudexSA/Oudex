@@ -553,6 +553,37 @@ A client may have sent money that is not assigned to any trailer yet. Two docume
 
 > tip: Assign the waiting transfers first: the statement is then clearer for the client.
 
+## Partner view
+
+The page [[nav_partner_view]] shows the season from the side of the partner, for all the companies together. Each tab answers one question:
+
+- [[pv_tab_received]]: the trailers that the partner received, by company.
+- [[pv_tab_sold]]: what they sold, by client, with their commission and the average price per kilo.
+- [[pv_tab_to_pay]]: what they still have to transfer, advances included.
+- [[pv_tab_to_collect]]: what their clients have not paid yet.
+- [[pv_tab_customs]]: the customs of each trailer, and who paid them.
+- [[pv_tab_movements]]: all the money received, paid out or given back.
+
+![partner_view] Partner view
+(1) The question: received, sold, to pay, to collect.
+(2) The totals, or the detail by trailer.
+(3) Record what a client paid.
+
+Double-click a company or a client to see its trailers. [[btn_partner_statement]] prints the statement of the tab, and [[btn_partner_report]] puts all the tabs in one Excel workbook. Both follow the filters in use.
+
+### Record the money of the partner
+
+1. Select a trailer, or none for an advance.
+2. Click [[pv_kind_receipt]], [[pv_kind_company]], [[pv_kind_refund]] or [[pv_kind_customs]].
+3. Enter the amount that was really transferred, even when it is not the expected one.
+4. Save.
+
+An advance from a client pays their oldest sales. An amount that is too high stays visible on its trailer, in the column [[pv_client_back]]. If you accept a small difference, tick [[pv_settle]].
+
+= Left to collect = sales + amounts given back − amounts received − customs paid by the client
+
+> note: [[pv_kind_company]] creates a payment in the page [[nav_payments]]. Do not enter it a second time.
+
 ## Carrier debts
 
 Each shipment has a row for the cost of its transport.
@@ -664,6 +695,7 @@ All the reports open in Excel, except the liquidation and the client statement, 
 | [[btn_accounting_report]] | [[nav_payments]] | Transfers, fees and accounts |
 | [[btn_client_balances]] | [[nav_client_debts]] | Real balance and age of the debts |
 | [[btn_client_statement]] | [[nav_client_debts]] | Statement of account in PDF |
+| [[btn_partner_report]] | [[nav_partner_view]] | Sales, commission and balance of the partner |
 
 # {#data} Data and backups
 

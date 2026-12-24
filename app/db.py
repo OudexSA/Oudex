@@ -3696,6 +3696,24 @@ CREATE TABLE IF NOT EXISTS expenses (
             created_at TEXT,
             active INTEGER DEFAULT 1
         );
+
+        -- The money between a partner and their own clients (app/partner_view.py).
+        CREATE TABLE IF NOT EXISTS partner_operations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind TEXT,
+            partner_id INTEGER,
+            client_id INTEGER,
+            liquidation_id INTEGER,
+            date TEXT,
+            amount REAL DEFAULT 0,
+            currency_id INTEGER,
+            settled INTEGER DEFAULT 0,
+            bank_ref TEXT,
+            notes TEXT,
+            created_at TEXT,
+            updated_at TEXT,
+            active INTEGER DEFAULT 1
+        );
         """)
 
     def _migrate_schema(self) -> None:

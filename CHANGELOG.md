@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.7.0 — 2026-12-24
+
+- New page *Partner view*: the season from the side of the partner, for all the companies together. Its tabs show the trailers received from the companies, those sold to the clients, what is still to pay to the companies, what the clients still have to pay, the customs, and all the movements of money. Each tab has the totals by company or client, and the detail by trailer.
+- The partner can record what really happened with the money: a receipt from a client for a trailer, an advance, an amount given back, customs that the client paid, and a transfer or an advance to a company. An amount that is not the expected one is accepted, and the difference stays visible on its trailer. A trailer can be closed in spite of a small difference.
+- *Statement (PDF)* for each tab, and *Full report* (Excel) with all the tabs, with the filters in use.
+- New table `partner_operations`. It is created at the first start; the existing data does not change.
+- User guides: a section on the partner view, in the three languages.
+
 ## 4.6.1 — 2026-12-24
 
 - Corrected: after the data of a season were removed to start a new one, the update center offered the packs of the old season again, and one click brought them back. A database that already received a pack is now offered newer packs only. A new installation and a factory reset are still offered every pack.

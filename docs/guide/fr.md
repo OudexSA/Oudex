@@ -553,6 +553,37 @@ Un client peut avoir envoyé de l’argent qui n’est encore affecté à aucune
 
 > tip: Affectez d’abord les virements en attente : le relevé est alors plus clair pour le client.
 
+## Vue partenaire
+
+La page [[nav_partner_view]] montre la saison du côté du partenaire, pour toutes les sociétés à la fois. Chaque onglet répond à une question :
+
+- [[pv_tab_received]] : les remorques que le partenaire a reçues, par société.
+- [[pv_tab_sold]] : ce qu’il a vendu, par client, avec sa commission et le prix moyen au kilo.
+- [[pv_tab_to_pay]] : ce qu’il doit encore transférer, avances comprises.
+- [[pv_tab_to_collect]] : ce que ses clients n’ont pas encore payé.
+- [[pv_tab_customs]] : la douane de chaque remorque, et qui l’a payée.
+- [[pv_tab_movements]] : tout l’argent reçu, versé ou rendu.
+
+![partner_view] Vue partenaire
+(1) La question : reçu, vendu, à payer, à encaisser.
+(2) Les totaux, ou le détail par remorque.
+(3) Enregistrer ce qu’un client a payé.
+
+Double-cliquez sur une société ou un client pour voir ses remorques. [[btn_partner_statement]] imprime l’état de l’onglet, [[btn_partner_report]] réunit tous les onglets dans un classeur Excel. Les deux suivent les filtres choisis.
+
+### Enregistrer l’argent du partenaire
+
+1. Sélectionnez une remorque, ou aucune pour une avance.
+2. Cliquez sur [[pv_kind_receipt]], [[pv_kind_company]], [[pv_kind_refund]] ou [[pv_kind_customs]].
+3. Saisissez le montant réellement transféré, même s’il est différent du montant attendu.
+4. Enregistrez.
+
+Une avance d’un client règle ses ventes les plus anciennes. Un montant trop élevé reste visible sur sa remorque, dans la colonne [[pv_client_back]]. Si vous acceptez une petite différence, cochez [[pv_settle]].
+
+= Reste d’un client = ventes + montants rendus − montants reçus − douane payée par le client
+
+> note: [[pv_kind_company]] crée un paiement dans la page [[nav_payments]]. Ne le saisissez pas une deuxième fois.
+
 ## Dettes transporteurs
 
 Chaque expédition a une ligne pour le coût de son transport.
@@ -664,6 +695,7 @@ Tous les rapports s’ouvrent dans Excel, sauf la liquidation et le relevé clie
 | [[btn_accounting_report]] | [[nav_payments]] | Virements, frais et comptes |
 | [[btn_client_balances]] | [[nav_client_debts]] | Solde réel et ancienneté des dettes |
 | [[btn_client_statement]] | [[nav_client_debts]] | Relevé de compte en PDF |
+| [[btn_partner_report]] | [[nav_partner_view]] | Ventes, commission et solde du partenaire |
 
 # {#data} Données et sauvegardes
 

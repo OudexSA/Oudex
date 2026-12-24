@@ -9,7 +9,7 @@ from .cards import DetailCard
 
 # Internal values, or repetitions of another line.
 SKIP_FIELDS = {'created_at', 'updated_at', 'active', 'alloc_invoice_nos', 'closed_flag', 'manual_review_count', 'tva_add_amount'}
-TRANSLATED_FIELDS = {'status', 'status_label', 'statut', 'invoice_status', 'payment_status', 'type', 'payment_kind'}
+TRANSLATED_FIELDS = {'status', 'status_label', 'statut', 'invoice_status', 'payment_status', 'type', 'payment_kind', 'client_status'}
 FIELD_LABELS = {
     'date': 'col_date',
     'shipment_date': 'col_date',
@@ -114,6 +114,24 @@ FIELD_LABELS = {
     'items': 'detail_items',
     'allocations': 'detail_allocations',
     'linked_from_shipment': 'detail_linked_from_shipment',
+    'days': 'pv_days',
+    'client_paid': 'pv_client_paid',
+    'client_due': 'pv_client_due',
+    'client_back': 'pv_client_back',
+    'gap': 'pv_gap',
+    'customs_client': 'pv_customs_client',
+    'customs_partner': 'pv_customs_partner',
+    'client_status': 'pv_client_status',
+    'money_in': 'pv_money_in',
+    'money_out': 'pv_money_out',
+    'movement': 'pv_operation',
+    'trailers': 'pv_trailers',
+    'to_liquidate': 'pv_to_liquidate',
+    'net_weight': 'col_net_weight',
+    'avg_price': 'pv_avg_price',
+    'deductions': 'pv_deductions',
+    'advance_left': 'pv_advance_left',
+    'balance': 'pv_balance',
 }
 
 

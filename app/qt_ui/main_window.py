@@ -29,6 +29,7 @@ from .pages.debts_page import CarrierDebtsPage, ClientDebtsPage
 from .pages.attachment_merge_page import AttachmentMergePage
 from .pages.invoices_page import InvoicesPage
 from .pages.liquidations_page import LiquidationsPage
+from .pages.partner_view_page import PartnerViewPage
 from .pages.partners_page import PartnersPage
 from .pages.payments_page import PaymentsPage
 from .pages.settings_page import SettingsPage
@@ -120,6 +121,7 @@ PAGES = [
     ('payments',     'nav_payments',       'PAYMENT',    lambda repo, db=None: PaymentsPage(repo)),
     ('client_debts', 'nav_client_debts',   'BOOK_SHELF', lambda repo, db=None: ClientDebtsPage(repo)),
     ('carrier_debts','nav_carrier_debts',  'CAR',        lambda repo, db=None: CarrierDebtsPage(repo)),
+    ('partner_view', 'nav_partner_view',   'PEOPLE',     lambda repo, db=None: PartnerViewPage(repo)),
     ('attachment_merge', 'nav_attachment_merge', 'DOCUMENT', lambda repo, db=None: AttachmentMergePage(repo)),
     ('settings',     'nav_admin',          'SETTING',    lambda repo, db=None: SettingsPage(repo, db)),
 ]

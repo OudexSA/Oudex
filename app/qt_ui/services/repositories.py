@@ -5324,6 +5324,67 @@ class Repository:
     def deactivate_expense(self, record_id: int) -> None:
         self.db.exec("UPDATE expenses SET active=0 WHERE id=?", (int(record_id),))
 
+    def save_partner_operation(self, payload: dict[str, Any], record_id: int | None = None) -> int:
+        """Money between a partner and one of their clients, on one sale or on none."""
+        current = self._editable_row('partner_operations', record_id, 'Opération introuvable ou supprimée.') if record_id else {}
+        kind = safe_str(payload.get('kind')).upper() or 'RECEIPT'
+        partner_id = self._reference_id('clients', 'name', payload.get('partner_name'), self.active_clients_map(True), current.get('partner_id'))
+        client_id = self._reference_id('clients', 'name', payload.get('client_name'), self.active_clients_map(None), current.get('client_id'))
+        currency_id = self._reference_id('currencies', 'code', payload.get('currency_code'), self.active_currency_map(), current.get('currency_id'))
+        liquidation_id = self._to_int(payload.get('liquidation_id'))
+        amount = round(float(payload.get('amount') or 0), 2)
+        if kind not in ('RECEIPT', 'REFUND', 'CUSTOMS'):
+            raise ValueError(f"Type d'opération inconnu : {kind}")
+        if not partner_id or not client_id or not currency_id or amount <= 0:
+            raise ValueError('Partenaire, client, devise et montant valide sont obligatoires.')
+        if kind == 'CUSTOMS' and not liquidation_id:
+            raise ValueError('Remorque obligatoire pour une douane payée par le client.')
+        if liquidation_id:
+            sale = self.db.one('SELECT partner_id, client_id, currency_id FROM partner_liquidations WHERE id=? AND IFNULL(active,1)=1', (liquidation_id,))
+            if not sale or (sale['partner_id'], sale['client_id']) != (partner_id, client_id):
+                raise ValueError("Cette remorque n'est pas une vente de ce partenaire à ce client.")
+            if sale['currency_id'] and sale['currency_id'] != currency_id:
+                raise ValueError('La devise doit être celle de la liquidation.')
+        values = (kind, partner_id, client_id, liquidation_id, safe_str(payload.get('date')).strip() or today_ymd(), amount, currency_id,
+                  int(bool(payload.get('settled')) and bool(liquidation_id)), safe_str(payload.get('bank_ref')).strip(), safe_str(payload.get('notes')).strip(), now_iso())
+        if record_id:
+            self.db.exec('UPDATE partner_operations SET kind=?,partner_id=?,client_id=?,liquidation_id=?,date=?,amount=?,currency_id=?,settled=?,bank_ref=?,notes=?,updated_at=? WHERE id=?',
+                         (*values, int(record_id)))
+            return int(record_id)
+        return int(self.db.exec(
+            'INSERT INTO partner_operations(kind,partner_id,client_id,liquidation_id,date,amount,currency_id,settled,bank_ref,notes,updated_at,created_at,active) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1)',
+            (*values, values[-1])))
+
+    def deactivate_partner_operation(self, record_id: int) -> None:
+        self.db.exec('UPDATE partner_operations SET active=0 WHERE id=?', (int(record_id),))
+
+    def pay_company_as_partner(self, payload: dict[str, Any], sale: dict[str, Any] | None = None) -> int:
+        """A transfer of the partner to a company, saved with the payments of that company.
+
+        ``sale`` is the trailer it pays. What is above the debt of the trailer becomes an advance, so the
+        whole transfer is recorded even when the amount is wrong.
+        """
+        amount = round(float(payload.get('amount') or 0), 2)
+        header = {**payload, 'payer_type': 'PARTENAIRE', 'client_name': payload.get('partner_name')}
+        due = round(float(sale['due']), 2) if sale else 0.0
+        covered = min(amount, due)
+        payment_id = 0
+        with self.db.transaction():
+            if covered > 0:
+                single = self._unique_active_liquidation_id_for_shipment(int(sale['shipment_id'])) if sale['shipment_id'] else None
+                target = {'shipment_allocations': [{'shipment_id': sale['shipment_id'], 'amount': covered}]}
+                if not single:
+                    invoice = self.db.one("SELECT id FROM invoices WHERE invoice_no=? AND IFNULL(active,1)=1 AND company_id=(SELECT company_id FROM partner_liquidations WHERE id=?)",
+                                          (sale['invoice_no'], int(sale['liquidation_id'])))
+                    if not invoice:
+                        raise ValueError('Remorque vendue à plusieurs clients : créez sa facture avant de la payer.')
+                    target = {'invoice_allocations': [{'invoice_id': invoice['id'], 'amount': covered}]}
+                payment_id = self.save_payment({**header, **target, 'payment_kind': 'ADVANCE', 'amount': covered})
+            if amount - covered > 0.004 or not payment_id:
+                advance_id = self.save_payment({**header, 'payment_kind': 'UNASSIGNED', 'amount': round(amount - covered, 2)})
+                payment_id = payment_id or advance_id
+        return payment_id
+
     def customs_record_by_id(self, record_id: int) -> dict[str, Any] | None:
         row = self.db.one(
             """

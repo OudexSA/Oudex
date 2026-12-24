@@ -130,6 +130,7 @@ Important:
   - [app/qt_ui/pages/payments_page.py](app/qt_ui/pages/payments_page.py)
 - Dettes:
   - [app/qt_ui/pages/debts_page.py](app/qt_ui/pages/debts_page.py)
+  - [app/qt_ui/pages/partner_view_page.py](app/qt_ui/pages/partner_view_page.py): one tab per window, each with the totals and the trailers, and the movements
 - Export dossier fusionné:
   - [app/qt_ui/pages/attachment_merge_page.py](app/qt_ui/pages/attachment_merge_page.py)
 - Paramètres:
@@ -492,6 +493,7 @@ Important current Excel export behavior:
 - Every sheet: rows 1-4 are the title band (title, filters, labels, key figures), row 6 the headings, data from row 7. One long table is frozen and filtered below its headings (`keep_headings`); the company summaries scroll normally
 - `Column(kind)` gives the format: dates and amounts must stay real dates and numbers. Totals are `SUBTOTAL(109, ...)`, so they follow the filter; with several currencies there is one `SUMIF` total per currency
 - `Report.save` writes the result beside each formula, because phones and the protected view do not calculate. Write formulas only through `Sheet.formula(...)` or a `(formula, result)` value
+- `app/partner_view.py` holds the season of a partner across the companies: `partner_season()` returns a `Season` (trailers, advances to the companies, money of the clients on no sale), and `WINDOWS` / `STATEMENTS` describe the tabs, the PDF and the Excel report. The partner of a trailer is the one of its liquidation; without a liquidation, the one of the shipment. A shipment with several liquidations shares its weight in proportion to their sales. The money with the clients is in `partner_operations` (RECEIPT, REFUND, CUSTOMS): an operation with a trailer stays on it, the money without a trailer pays the oldest sales. The money to the companies is in `payments`, never in `partner_operations`: `pay_company_as_partner()` saves what is above the debt of the trailer as an advance. The SQL takes no parameter and uses no window function, because the private Android application runs it too.
 - `app/client_account.py` holds the accounts of the clients (`client_accounts`), used by the aged balance and by the statement PDF. Balance = expected on all the trailers − everything received; `to_deduct` is what was received but not taken off an open trailer. It must always equal the payments of the page Paiements
 - `debt_records` and `liquidation_records` must use the same rule for the invoice of a liquidation (best `source_priority` only), otherwise a debt is counted twice
 - `arrival_weight` is the net weight of the shipment, not a weight after a loss: never report a "loss" from it

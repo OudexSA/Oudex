@@ -74,6 +74,18 @@ class Demo:
         invoices = [invoice for number in range(1, SHIPMENTS + 1) if (invoice := self.shipment(number))]
         self.payments(invoices)
 
+    def partner_money(self, number: int, liquidation_id: int, partner: str, client: str, sales: float, day: date) -> None:
+        """What the client paid to the partner: everything, a part, too much, or nothing yet."""
+        def record(kind: str, amount: float) -> None:
+            self.repo.save_partner_operation({
+                'kind': kind, 'partner_name': partner, 'client_name': client, 'liquidation_id': liquidation_id, 'date': day.isoformat(),
+                'amount': amount, 'currency_code': 'EUR', 'bank_ref': f'VIR-{500 + number}'})
+
+        if number % 7 == 0:
+            record('CUSTOMS', 1200)
+        if number <= 17:
+            record('RECEIPT', {2: sales - 5000, 5: sales + 350}.get(number % 10, sales))
+
     def shipment(self, number: int) -> dict | None:
         """A trailer and what follows it. Returns its invoice, when it has one."""
         pick = self.random
@@ -125,6 +137,8 @@ class Demo:
             }],
         })
         self.attach('partner_liquidation', liquidation_id, 'PDF_PARTENAIRE')
+        if consignment:
+            self.partner_money(number, liquidation_id, customer, final_client, round(weight * price, 2), day + timedelta(days=20))
         if number > 20:
             return None
 

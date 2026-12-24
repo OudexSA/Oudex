@@ -197,6 +197,10 @@ class GuidePictures(shots.Pictures):
     def monitoring(self, repo, window) -> None:
         self.show_page('client_debts', 'client_debts', lambda page: (page.filter_host, page.table))
         self.show_page('carrier_debts', 'carrier_debts', lambda page: (page.action_buttons[0], page.table))
+        window.switchTo(window._page_map['partner_view'])     # the page is made when it is first shown
+        partner_page = window._page_map['partner_view']._page
+        partner_page.tabs.setCurrentWidget(partner_page.windows['to_collect'])
+        self.show_page('partner_view', 'partner_view', lambda page: (page.tabs.tabBar(), page.windows['to_collect'].tabs.tabBar(), page.windows['to_collect'].totals.action_buttons[0]))
         carrier = repo.carrier_debt_records()[0]
 
         def fill(form) -> None:

@@ -48,6 +48,7 @@ The work follows one chain: **references → shipments → customs → liquidati
 - **Invoices** for one or several trailers, and advance invoices, exported to Excel and PDF with the template of each company.
 - **Payments** for one invoice, split between several invoices or trailers, or received before the invoice exists. Statuses and amounts due follow.
 - **Client and carrier debts**, with totals per currency, the aged balance of the clients and a statement ready to send.
+- **Partner view**: the season from the side of the partner who sells for several companies, with the trailers received and sold, what is left to pay and to collect, the customs, and the receipts, advances and refunds.
 - **Attachments** on every record, and one merged PDF with all the documents of a file.
 - **Excel reports** that follow the filters and print on A4: next step of each shipment, average price per kilo, proposed accounting entries.
 - **Backups**, restore, and optional updates over the internet.
@@ -127,7 +128,7 @@ Device tracking is **off**, and no other server is contacted. To use it, or an u
   "github_repository": "OudexSA/Oudex",
   "update_manifest_url": "https://…/manifest.json",
   "contact": { "page": "https://…", "email": "…", "videos": "https://…" },
-  "app": { "version": "4.6.1", "drive_file_id": "…", "filename": "Oudex_Setup_4.6.1.exe", "sha256": "…" },
+  "app": { "version": "4.7.0", "drive_file_id": "…", "filename": "Oudex_Setup_4.7.0.exe", "sha256": "…" },
   "telemetry": { "enabled": true, "webhook_url": "https://script.google.com/macros/s/…/exec", "token": "…", "heartbeat_interval_hours": 2 }
 }
 ```

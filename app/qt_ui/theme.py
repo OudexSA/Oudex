@@ -928,7 +928,7 @@ QStackedWidget {{
 /* ── BasePage root ───────────────────────────────────────────── */
 BasePage, QWidget#dashboard, QWidget#shipments,
 QWidget#customs, QWidget#liquidations, QWidget#invoices,
-QWidget#payments, QWidget#client_debts, QWidget#carrier_debts,
+QWidget#payments, QWidget#client_debts, QWidget#carrier_debts, QWidget#partner_view,
 QWidget#partners, QWidget#settings {{
     background-color: {BG};
 }}
