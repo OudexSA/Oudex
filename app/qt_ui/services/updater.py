@@ -676,8 +676,10 @@ def effective_local_versions(base_dir: str | os.PathLike[str]) -> dict[str, str]
     manifest = local_manifest_info(base_dir)
     manifest_app_v = (((manifest.get('app') or {}).get('version')) or '').strip()
     local_app_v = (APP_VERSION or '').strip() or manifest_app_v
-    if _local_database_is_empty():
-        # Nothing to lose: every data pack can be offered.
+    db_versions = _load_db_applied_versions()
+    if _local_database_is_empty() and not any(db_versions.values()):
+        # Nothing to lose: every data pack can be offered. A database emptied for a new season still
+        # says which packs it had: offering them again would bring the old season back.
         return {
             'app_version': local_app_v,
             **dict.fromkeys(
@@ -691,7 +693,6 @@ def effective_local_versions(base_dir: str | os.PathLike[str]) -> dict[str, str]
     data_full_state_v = normalize_data_version(state.get('data_full_version_applied') or '')
     data_db_only_state_v = normalize_data_version(state.get('data_db_only_version_applied') or '')
     data_recent_state_v = normalize_data_version(state.get('data_recent_version_applied') or '')
-    db_versions = _load_db_applied_versions()
     db_legacy_data_v = db_versions.get('data_version_applied', '')
     db_full_state_v = db_versions.get('data_full_version_applied', '')
     db_db_only_state_v = db_versions.get('data_db_only_version_applied', '')

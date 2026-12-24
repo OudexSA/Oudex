@@ -1,5 +1,20 @@
 # Changelog
 
+## 4.6.1 — 2026-12-24
+
+- Corrected: after the data of a season were removed to start a new one, the update center offered the packs of the old season again, and one click brought them back. A database that already received a pack is now offered newer packs only. A new installation and a factory reset are still offered every pack.
+- README: how to keep a finished season and open it beside the current one.
+
+### Device tracking workbook
+
+For those who installed the Google Apps Script of `docs/`; the program itself sends the same events.
+
+- *Appareils* tells, for each installation, whether it is used, whether it is up to date, its openings and its time of use over 30 days. A column is left for remarks. An installation replaced by a newer one on the same computer is set apart.
+- Corrected: a closing reported at the next start was written above later events, and *Appareils* showed it as the last action.
+- Heartbeats update *Appareils* and no longer fill the history. Dates and durations are real values, each action has one name, and one column gives the last data pack instead of three.
+- An application of the owner can read the tracking with a key of its own.
+- The first event received converts an existing workbook; its old sheets are kept, hidden.
+
 ## 4.6.0 — 2026-12-24
 
 New reports say what each client really owes, and every Excel report and PDF document has a new layout, in the colours of the interface.

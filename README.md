@@ -85,6 +85,17 @@ python main_qt.py
 
 This opens the program on 30 shipments, 20 invoices and their documents, without touching your own data.
 
+### Keep a finished season
+
+`OUDEX_DATA` names the folder that holds the data folder of the program (`Oudex`, or `TradeManagerPro` on computers that had an older version). With a copy of that folder on another disk, a small `.bat` file opens the old season beside the current one, each with its own data:
+
+```bat
+set "OUDEX_DATA=D:\Oudex season 2026"
+start "" "C:\Program Files (x86)\Oudex\Oudex.exe"
+```
+
+Close Oudex before you copy the folder, with its `storage` folder. At its first start on the copy, the program links the documents to the files of the copy.
+
 ## Invoice templates
 
 A template is an Excel workbook and a small `.json` file that says where each value goes. A company without a template of its own uses `Template_Standard`, filled with its address, tax numbers, bank details and logo. Adding a template needs no code: see [templates/README.md](templates/README.md) (in French).
@@ -116,7 +127,7 @@ Device tracking is **off**, and no other server is contacted. To use it, or an u
   "github_repository": "OudexSA/Oudex",
   "update_manifest_url": "https://…/manifest.json",
   "contact": { "page": "https://…", "email": "…", "videos": "https://…" },
-  "app": { "version": "4.6.0", "drive_file_id": "…", "filename": "Oudex_Setup_4.6.0.exe", "sha256": "…" },
+  "app": { "version": "4.6.1", "drive_file_id": "…", "filename": "Oudex_Setup_4.6.1.exe", "sha256": "…" },
   "telemetry": { "enabled": true, "webhook_url": "https://script.google.com/macros/s/…/exec", "token": "…", "heartbeat_interval_hours": 2 }
 }
 ```

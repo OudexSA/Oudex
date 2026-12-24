@@ -1,45 +1,83 @@
+// Receives the events of Oudex and Oudex Flow, and keeps the tracking workbook.
+//
+//   Appareils    one line per installation: is it used, is it up to date, how much is it used
+//   Historique   the events of Oudex, the latest first
+//   Oudex Flow   the events of Oudex Flow, the latest first
+//
+// Principles
+// - An event has its place by the time it happened, not by the time it arrived: Oudex reports its closing at its
+//   next start only.
+// - "Appareils" is calculated from the histories after each event, so it repairs itself. Only the column "Remarque"
+//   is written by hand, and it is kept.
+// - A heartbeat says that a device is alive. It updates "Appareils" and is not a line of the history.
+// - Dates and durations are real values, in the time zone of the workbook: they can be sorted and filtered.
+//
+// A workbook of the previous version is converted by the first event received. Its sheets stay, hidden: "Archive …".
+
 // The token is also in manifest.json (telemetry.token). The identifier is in the address of the spreadsheet.
 const TELEMETRY_TOKEN = 'PUT_A_LONG_RANDOM_TOKEN_HERE';
 const SPREADSHEET_ID = 'PUT_SPREADSHEET_ID_HERE';
+// Lets an application of the owner read the tracking. Never the token above: every installed program knows that one.
+const READ_KEY = 'PUT_ANOTHER_LONG_RANDOM_KEY_HERE';
+const READ_EVENTS = 300;
 
-const OUDEX_SHEET_NAME = 'Historique';
-const OUDEX_DEVICES_SHEET_NAME = 'Appareils';
-const OUDEX_FLOW_SHEET_NAME = 'Oudex Flow';
-const LEGACY_SHEET_NAME = 'Suivi appareils';
-const TECHNICAL_EVENT_HEADER = 'ID evenement';
+const DEVICES_SHEET = 'Appareils';
+const HISTORY_SHEETS = { 'Oudex': 'Historique', 'Oudex Flow': 'Oudex Flow' };
+const OLD_TRACKING_SHEET = 'Suivi appareils';
+const ARCHIVE_PREFIX = 'Archive ';
+const DRAFT_PREFIX = 'En cours ';
 
-const OUDEX_HEADERS = [
-  'ID appareil',
-  'Appareil',
-  'Date',
-  'Heure',
-  'Action',
-  'Version',
-  'Fichier DB Complet',
-  'Fichier DB - only',
-  'Fichier DB - 7 jours',
-  'Durée session'
-];
+const ACTIVE_DAYS = 7;        // used during the last days: active
+const WATCH_DAYS = 30;        // then to watch, then inactive
+const USAGE_DAYS = 30;        // openings and time of use are counted on this period
+const DAY = 86400000;
 
-const OUDEX_FLOW_HEADERS = [
-  'ID appareil',
-  'Appareil',
-  'Date',
-  'Heure',
-  'Action',
-  'Version',
-  'Fichier DB',
-  'Base locale',
-  'Durée session'
-];
+const HISTORY_HEADERS = ['Date et heure', 'Appareil', 'Action', 'Version', 'Base de données', 'Durée session', 'ID appareil', 'ID evenement'];
+const HISTORY_WIDTHS = [150, 150, 270, 75, 300, 105, 260, 120];
+const HISTORY_FORMATS = ['dd/mm/yyyy hh:mm:ss', '@', '@', '@', '@', '[h]:mm:ss', '@', '@'];
+const HISTORY_ALIGN = ['center', 'left', 'left', 'center', 'left', 'center', 'left', 'left'];
 
-const OUDEX_WIDTHS = [190, 135, 95, 85, 230, 75, 235, 235, 270, 105];
-const OUDEX_FLOW_WIDTHS = [190, 135, 95, 85, 230, 75, 285, 180, 105];
-const DEVICE_COLORS = [
-  '#e8f5e9', '#e3f2fd', '#fff8e1', '#f3e5f5',
-  '#e0f2f1', '#fce4ec', '#ede7f6', '#f1f8e9'
-];
+const DEVICE_HEADERS = ['État', 'Appareil', 'Produit', 'Version', 'Mise à jour', 'Dernière activité', 'Absence', 'Dernière action',
+  'Ouvertures 30 j', 'Utilisation 30 j', 'Base de données', 'Suivi depuis', 'Remarque', 'ID appareil'];
+const DEVICE_WIDTHS = [105, 150, 95, 75, 150, 135, 90, 230, 115, 115, 300, 105, 220, 260];
+const DEVICE_FORMATS = ['[<=' + ACTIVE_DAYS + ']"Actif";[<=' + WATCH_DAYS + ']"À surveiller";"Inactif"', '@', '@', '@', '@', 'dd/mm/yyyy hh:mm',
+  '[=0]"aujourd’hui";0" j"', '@', '0', '[h]"h "mm', '@', 'dd/mm/yyyy', '@', '@'];
+const DEVICE_ALIGN = ['center', 'left', 'left', 'center', 'center', 'center', 'center', 'left', 'center', 'center', 'left', 'center', 'left', 'left'];
+const DEVICE_TOP = 6;         // title, subtitle, two lines of key figures, one empty line, headings
+const REPLACED = 'Remplacé';
 
+// The colours of the program (app/report_palette.py).
+const NIGHT = '#111c32', HEADER = '#172338', SKY = '#38bdf8', GOLD = '#ffd336', MUTED = '#a7b4c8', INK = '#172338', GREY = '#6b7a99', LINE = '#dde6f5';
+const GREEN = '#047857', GREEN_BACK = '#d9f7eb', AMBER = '#9a5b00', AMBER_BACK = '#fff3c9', RED = '#c62828', RED_BACK = '#fde3e3';
+const DEVICE_COLORS = ['#e8f5e9', '#e3f2fd', '#fff8e1', '#f3e5f5', '#e0f2f1', '#fce4ec', '#ede7f6', '#f1f8e9'];
+
+const OPENED = 'Ouverture du programme';
+const CLOSED = 'Fermeture du programme';
+const HEARTBEAT = 'Heartbeat';
+const TEST = 'Test télémétrie';
+const DB_ONLY = 'Mise à jour base sans pièces réussie';
+const DB_FULL = 'Mise à jour base + pièces réussie';
+const DB_RECENT = 'Mise à jour base + pièces 7 jours réussie';
+const PROGRAM = 'Mise à jour programme lancée';
+// Every way the programs have named an action, without accents and in small letters.
+const ACTIONS = {
+  'app_opened': OPENED, 'ouverture': OPENED, 'ouverture du programme': OPENED,
+  'app_closed': CLOSED, 'fermeture': CLOSED, 'fermeture du programme': CLOSED,
+  'heartbeat': HEARTBEAT,
+  'update_available': 'Mise à jour disponible', 'mise a jour disponible': 'Mise à jour disponible',
+  'program_update_started': PROGRAM, 'program_installer_started': PROGRAM, 'mise a jour programme lancee': PROGRAM,
+  'lancement de la mise a jour du programme': PROGRAM,
+  'database_update_applied': DB_ONLY, 'data_update_applied': DB_ONLY, 'mise a jour base appliquee': DB_ONLY, 'mise a jour base reussie': DB_ONLY,
+  'mise a jour base sans pieces reussie': DB_ONLY,
+  'database_update_full_applied': DB_FULL, 'mise a jour base + pieces reussie': DB_FULL,
+  'database_update_recent_applied': DB_RECENT, 'mise a jour base + pieces 7 jours reussie': DB_RECENT,
+  'telemetry_enabled_from_ui': 'Activation télémétrie', 'activation telemetrie': 'Activation télémétrie',
+  'telemetry_new_script_test': TEST, 'test telemetrie': TEST
+};
+
+// ---------------------------------------------------------------------------
+// Web application
+// ---------------------------------------------------------------------------
 function doGet() {
   return json_({ ok: true, service: 'Oudex telemetry' });
 }
@@ -48,22 +86,24 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(25000);
-    const payload = parsePayload_(e);
+    const payload = e && e.postData && e.postData.contents ? JSON.parse(e.postData.contents) : {};
+    if (payload.read_key !== undefined) {
+      return json_(READ_KEY.indexOf('PUT_') !== 0 && payload.read_key === READ_KEY ? tracking_() : { ok: false, error: 'invalid_key' });
+    }
     if (String(payload.token || '') !== TELEMETRY_TOKEN) {
       return json_({ ok: false, error: 'invalid_token' });
     }
-
-    const target = routeTarget_(payload);
-    const sheet = getSheet_(target.sheetName);
-    ensureSheetLayout_(sheet, target.headers, target.widths);
-    const eventId = eventId_(payload, target.sheetName, target.row);
-    const inserted = insertHistoryRow_(sheet, target.headers, target.row, eventId);
-
-    if (inserted && target.sheetName === OUDEX_SHEET_NAME) {
-      updateDeviceSummary_(target.row, eventId);
+    const event = eventFromPayload_(payload);
+    if (event.action === TEST) {
+      return json_({ ok: true, test: true });
     }
-
-    return json_({ ok: true, sheet: target.sheetName, duplicate: !inserted });
+    const workbook = SpreadsheetApp.openById(SPREADSHEET_ID);
+    convertOldWorkbook_(workbook);
+    const inserted = event.action === HEARTBEAT || insertEvent_(historySheet_(workbook, event.product), event);
+    if (inserted) {
+      refreshDevices_(workbook, [event]);
+    }
+    return json_({ ok: true, sheet: HISTORY_SHEETS[event.product], duplicate: !inserted });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message ? err.message : err) });
   } finally {
@@ -73,546 +113,519 @@ function doPost(e) {
   }
 }
 
-function parsePayload_(e) {
-  if (!e || !e.postData || !e.postData.contents) {
-    return {};
-  }
-  return JSON.parse(e.postData.contents);
-}
-
-function routeTarget_(payload) {
-  if (isOudexFlow_(payload)) {
-    return {
-      sheetName: OUDEX_FLOW_SHEET_NAME,
-      headers: OUDEX_FLOW_HEADERS,
-      widths: OUDEX_FLOW_WIDTHS,
-      row: buildOudexFlowRow_(payload)
-    };
-  }
+// What the workbook shows, for an application: dates in milliseconds, durations in seconds.
+function tracking_() {
+  const workbook = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const now = new Date();
+  const events = allEvents_(workbook);
+  const devices = deviceList_(events, readDevices_(workbook.getSheetByName(DEVICES_SHEET)), [], now);
   return {
-    sheetName: OUDEX_SHEET_NAME,
-    headers: OUDEX_HEADERS,
-    widths: OUDEX_WIDTHS,
-    row: buildOudexRow_(payload)
+    ok: true,
+    now: now.getTime(),
+    devices: devices.map(function(line) {
+      return { id: line.deviceId, name: line.device, product: line.product, version: line.version, latest: line.latest, current: line.current,
+        replaced: line.replaced, seen: line.time.getTime(), since: line.since.getTime(), action: line.action, openings: line.openings,
+        usage: Math.round(line.usage * 86400), base: line.base, note: line.note };
+    }),
+    events: events.sort(function(left, right) { return right.time - left.time; }).slice(0, READ_EVENTS).map(function(event) {
+      return { time: event.time.getTime(), id: event.deviceId, name: event.device, product: event.product, action: event.action,
+        version: event.version, base: event.base, duration: Math.round(event.duration * 86400) };
+    })
   };
 }
 
-function isOudexFlow_(payload) {
-  const product = value_(payload.product).toLowerCase();
-  const dbName = value_(payload.db_file_name).toLowerCase();
-  const localBase = value_(payload['Base locale']).toLowerCase();
-  return product.indexOf('oudex flow') !== -1 ||
-    product.indexOf('dossierflow') !== -1 ||
-    dbName.indexOf('dossierflow') !== -1 ||
-    dbName.indexOf('suivipro') !== -1 ||
-    localBase.indexOf('dossierflow') !== -1 ||
-    localBase.indexOf('suivipro') !== -1;
-}
-
-function getSpreadsheet_() {
-  return SpreadsheetApp.openById(SPREADSHEET_ID);
-}
-
-function getSheet_(sheetName) {
-  const spreadsheet = getSpreadsheet_();
-  return spreadsheet.getSheetByName(sheetName) || spreadsheet.insertSheet(sheetName);
-}
-
-function ensureSheetLayout_(sheet, headers, widths) {
-  const totalColumns = headers.length + 1;
-  if (sheet.getMaxColumns() < totalColumns) {
-    sheet.insertColumnsAfter(sheet.getMaxColumns(), totalColumns - sheet.getMaxColumns());
-  }
-
-  const expected = headers.concat([TECHNICAL_EVENT_HEADER]);
-  const current = sheet.getRange(1, 1, 1, totalColumns).getDisplayValues()[0];
-  const needsSetup = current.join('|') !== expected.join('|');
-  if (!needsSetup) {
-    return;
-  }
-
-  const header = sheet.getRange(1, 1, 1, totalColumns);
-  header.setNumberFormat('@');
-  header.setValues([expected]);
-  header.setBackground('#1d2b53');
-  header.setFontColor('#ffffff');
-  header.setFontWeight('bold');
-  header.setVerticalAlignment('middle');
-  sheet.setRowHeight(1, 30);
-  sheet.setFrozenRows(1);
-  widths.forEach(function(width, index) {
-    sheet.setColumnWidth(index + 1, width);
-  });
-  sheet.hideColumns(totalColumns);
-}
-
-function insertHistoryRow_(sheet, headers, row, eventId) {
-  if (isDuplicateEvent_(sheet, headers.length, row, eventId)) {
-    return false;
-  }
-
-  sheet.insertRowAfter(1);
-  const target = sheet.getRange(2, 1, 1, headers.length + 1);
-  target.setNumberFormat('@');
-  target.setValues([row.map(value_).concat([eventId])]);
-  styleDataRow_(sheet, 2, headers.length, row[0]);
-  return true;
-}
-
-function isDuplicateEvent_(sheet, visibleColumnCount, row, eventId) {
-  const lastRow = sheet.getLastRow();
-  if (lastRow < 2) {
-    return false;
-  }
-
-  const eventColumn = visibleColumnCount + 1;
-  const idMatch = sheet.getRange(2, eventColumn, lastRow - 1, 1)
-    .createTextFinder(eventId)
-    .matchEntireCell(true)
-    .findNext();
-  if (idMatch) {
-    return true;
-  }
-
-  // Old rows have no event id. Comparing recent visible rows also protects
-  // against retries from clients upgraded after the original event was queued.
-  const sampleSize = Math.min(lastRow - 1, 250);
-  const recentRows = sheet.getRange(2, 1, sampleSize, visibleColumnCount).getDisplayValues();
-  const expected = row.map(value_);
-  return recentRows.some(function(existing) {
-    return existing.every(function(cell, index) {
-      return value_(cell) === expected[index];
-    });
-  });
-}
-
-function updateDeviceSummary_(row, eventId) {
-  const sheet = getSheet_(OUDEX_DEVICES_SHEET_NAME);
-  ensureSheetLayout_(sheet, OUDEX_HEADERS, OUDEX_WIDTHS);
-  const deviceId = value_(row[0]);
-  if (!deviceId) {
-    return;
-  }
-
-  const lastRow = sheet.getLastRow();
-  if (lastRow >= 2) {
-    const match = sheet.getRange(2, 1, lastRow - 1, 1)
-      .createTextFinder(deviceId)
-      .matchEntireCell(true)
-      .findNext();
-    if (match) {
-      sheet.deleteRow(match.getRow());
-    }
-  }
-
-  sheet.insertRowAfter(1);
-  const target = sheet.getRange(2, 1, 1, OUDEX_HEADERS.length + 1);
-  target.setNumberFormat('@');
-  target.setValues([row.map(value_).concat([eventId])]);
-  styleDataRow_(sheet, 2, OUDEX_HEADERS.length, deviceId);
-}
-
-function styleDataRow_(sheet, rowNumber, visibleColumnCount, deviceId) {
-  const range = sheet.getRange(rowNumber, 1, 1, visibleColumnCount);
-  range.setBackground(deviceColor_(deviceId));
-  range.setFontColor('#172033');
-  range.setFontWeight('normal');
-  range.setVerticalAlignment('middle');
-  range.setWrap(false);
-  sheet.setRowHeight(rowNumber, 24);
-  const durationColumn = columnLetter_(visibleColumnCount);
-  sheet.getRangeList([
-    'C' + rowNumber + ':D' + rowNumber,
-    'F' + rowNumber,
-    durationColumn + rowNumber
-  ]).setHorizontalAlignment('center');
-}
-
-function deviceColor_(deviceId) {
-  const text = value_(deviceId);
-  let hash = 0;
-  for (let i = 0; i < text.length; i++) {
-    hash = ((hash * 31) + text.charCodeAt(i)) >>> 0;
-  }
-  return DEVICE_COLORS[hash % DEVICE_COLORS.length];
-}
-
-function columnLetter_(columnNumber) {
-  let value = Number(columnNumber || 0);
-  let result = '';
-  while (value > 0) {
-    value--;
-    result = String.fromCharCode(65 + (value % 26)) + result;
-    value = Math.floor(value / 26);
-  }
-  return result;
-}
-
-function buildOudexRow_(payload) {
-  const stamp = dateFromPayload_(payload);
-  return [
-    value_(payload['ID appareil']) || value_(payload.device_id) || value_(payload['Device ID']),
-    value_(payload.Appareil) || value_(payload.machine_name) || value_(payload.device_id),
-    normalizedDate_(payload.Date, stamp),
-    normalizedTime_(payload.Heure, stamp),
-    actionText_(payload),
-    versionText_(payload),
-    value_(payload['Fichier DB Complet']) || value_(payload.data_full_filename),
-    value_(payload['Fichier DB - only']) || value_(payload.data_db_only_filename),
-    value_(payload['Fichier DB - 7 jours']) || value_(payload.data_recent_filename),
-    value_(payload['Duree session']) || value_(payload['Durée session']) || value_(payload.session_duration_text)
-  ];
-}
-
-function buildOudexFlowRow_(payload) {
-  const stamp = dateFromPayload_(payload);
-  return [
-    value_(payload['ID appareil']) || value_(payload.device_id) || value_(payload['Device ID']),
-    value_(payload.Appareil) || value_(payload.machine_name) || value_(payload.device_id),
-    normalizedDate_(payload.Date, stamp),
-    normalizedTime_(payload.Heure, stamp),
-    actionText_(payload),
-    versionText_(payload),
-    flowDbFile_(payload),
-    value_(payload['Base locale']) || value_(payload.db_file_name),
-    value_(payload['Duree session']) || value_(payload['Durée session']) || value_(payload.session_duration_text)
-  ];
-}
-
-function flowDbFile_(payload) {
-  return value_(payload['Fichier DB']) ||
-    value_(payload['Fichier DB - only']) ||
-    value_(payload.data_db_only_filename) ||
-    value_(payload.db_file_name) ||
-    value_(payload.data_filename_applied);
-}
-
-function dateFromPayload_(payload) {
-  const candidates = [
-    value_(payload.event_time_utc),
-    value_(payload.timestamp_utc),
-    value_(payload['Timestamp UTC'])
-  ];
-  for (const item of candidates) {
-    if (!item) {
-      continue;
-    }
-    const parsed = new Date(item);
-    if (!isNaN(parsed.getTime())) {
-      return parsed;
-    }
-  }
-  return new Date();
-}
-
-function normalizedDate_(input, fallbackDate) {
-  const raw = value_(input);
-  if (/^\d{2}\/\d{2}\/\d{4}$/.test(raw)) {
-    return raw;
-  }
-  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) {
-    const parsed = new Date(raw);
-    if (!isNaN(parsed.getTime())) {
-      return Utilities.formatDate(parsed, Session.getScriptTimeZone(), 'dd/MM/yyyy');
-    }
-  }
-  return raw || Utilities.formatDate(fallbackDate, Session.getScriptTimeZone(), 'dd/MM/yyyy');
-}
-
-function normalizedTime_(input, fallbackDate) {
-  const raw = value_(input);
-  if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(raw)) {
-    return raw.length === 5 ? raw + ':00' : raw;
-  }
-  return raw || Utilities.formatDate(fallbackDate, Session.getScriptTimeZone(), 'HH:mm:ss');
-}
-
-function versionText_(payload) {
-  return value_(payload.Version) ||
-    value_(payload.app_version) ||
-    value_(payload.app_version_installed) ||
-    value_(payload.version);
-}
-
-function actionText_(payload) {
-  const event = value_(payload.event);
-  if (event === 'data_update_applied') {
-    const scope = value_(payload.update_scope);
-    if (scope === 'data_full') {
-      return 'Mise à jour base + pièces réussie';
-    }
-    if (scope === 'data_recent_attachments') {
-      return 'Mise à jour base + pièces 7 jours réussie';
-    }
-    return 'Mise à jour base sans pièces réussie';
-  }
-  const action = value_(payload.Action);
-  return normalizeAction_(action || event);
-}
-
-function normalizeAction_(event) {
-  const raw = value_(event);
-  const map = {
-    app_opened: 'Ouverture du programme',
-    Ouverture: 'Ouverture du programme',
-    heartbeat: 'Heartbeat',
-    Heartbeat: 'Heartbeat',
-    app_closed: 'Fermeture du programme',
-    Fermeture: 'Fermeture du programme',
-    update_available: 'Mise à jour disponible',
-    program_update_started: 'Mise à jour programme lancée',
-    program_installer_started: 'Mise à jour programme lancée',
-    database_update_applied: 'Mise à jour base sans pièces réussie',
-    database_update_full_applied: 'Mise à jour base + pièces réussie',
-    database_update_recent_applied: 'Mise à jour base + pièces 7 jours réussie',
-    data_update_applied: 'Mise à jour base sans pièces réussie',
-    'Mise a jour base appliquee': 'Mise à jour base sans pièces réussie',
-    telemetry_enabled_from_ui: 'Activation télémétrie',
-    telemetry_new_script_test: 'Test télémétrie',
-    'Test telemetrie': 'Test télémétrie',
-    'Test télémétrie': 'Test télémétrie'
-  };
-  return map[raw] || raw || 'Action';
-}
-
-function eventId_(payload, sheetName, row) {
-  const supplied = value_(payload.event_id);
-  if (supplied) {
-    return supplied;
-  }
-  const seed = [
-    sheetName,
-    value_(payload.product),
-    value_(payload.device_id),
-    value_(payload.event_time_utc),
-    value_(payload.event),
-    value_(payload.update_scope),
-    value_(payload.target_version),
-    row.map(value_).join('|')
-  ].join('||');
-  const digest = Utilities.computeDigest(
-    Utilities.DigestAlgorithm.SHA_256,
-    seed,
-    Utilities.Charset.UTF_8
-  );
-  return 'server-' + digest.map(function(byte) {
-    return ('0' + ((byte + 256) % 256).toString(16)).slice(-2);
-  }).join('').slice(0, 32);
-}
-
+// To run by hand from the editor: converts an old workbook at once, calculates "Appareils" again.
 function repairTrackingWorkbook() {
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
-    const historique = getSheet_(OUDEX_SHEET_NAME);
-    const flow = getSheet_(OUDEX_FLOW_SHEET_NAME);
-    const historyRows = cleanTrackingRows_(historique, OUDEX_HEADERS.length);
-    const flowRows = cleanTrackingRows_(flow, OUDEX_FLOW_HEADERS.length);
-
-    rewriteTrackingSheet_(historique, OUDEX_HEADERS, OUDEX_WIDTHS, historyRows, 'oudex');
-    rewriteTrackingSheet_(flow, OUDEX_FLOW_HEADERS, OUDEX_FLOW_WIDTHS, flowRows, 'flow');
-
-    const latestByDevice = {};
-    const deviceRows = [];
-    historyRows.forEach(function(row) {
-      const deviceId = value_(row[0]);
-      if (deviceId && !latestByDevice[deviceId]) {
-        latestByDevice[deviceId] = true;
-        deviceRows.push(row);
-      }
-    });
-    rewriteTrackingSheet_(
-      getSheet_(OUDEX_DEVICES_SHEET_NAME),
-      OUDEX_HEADERS,
-      OUDEX_WIDTHS,
-      deviceRows,
-      'device'
-    );
-
-    const legacy = getSpreadsheet_().getSheetByName(LEGACY_SHEET_NAME);
-    if (legacy && !legacy.isSheetHidden()) {
-      legacy.hideSheet();
-    }
-    return {
-      historique: historyRows.length,
-      oudexFlow: flowRows.length,
-      appareils: deviceRows.length
-    };
+    const workbook = SpreadsheetApp.openById(SPREADSHEET_ID);
+    convertOldWorkbook_(workbook);
+    Object.keys(HISTORY_SHEETS).forEach(function(product) { historySheet_(workbook, product); });
+    refreshDevices_(workbook, []);
   } finally {
     lock.releaseLock();
   }
 }
 
-function cleanTrackingRows_(sheet, visibleColumnCount) {
-  const lastRow = sheet.getLastRow();
-  if (lastRow < 2) {
+// ---------------------------------------------------------------------------
+// Events
+// ---------------------------------------------------------------------------
+function eventFromPayload_(payload) {
+  const files = [payload['Fichier DB'], payload['Fichier DB Complet'] || payload.data_full_filename,
+    payload['Fichier DB - only'] || payload.data_db_only_filename, payload['Fichier DB - 7 jours'] || payload.data_recent_filename];
+  const product = isOudexFlow_(payload) ? 'Oudex Flow' : 'Oudex';
+  const event = {
+    product: product,
+    time: eventTime_(payload),
+    device: text_(payload.Appareil || payload.machine_name || payload.device_id),
+    action: payloadAction_(payload),
+    version: text_(payload.Version || payload.app_version || payload.app_version_installed || payload.version),
+    base: latestFile_(files) || (product === 'Oudex Flow' ? text_(payload.db_file_name) : ''),
+    duration: Number(payload.session_duration_sec) > 0 ? Number(payload.session_duration_sec) / 86400
+      : duration_(payload['Duree session'] || payload['Durée session'] || payload.session_duration_text),
+    deviceId: text_(payload['ID appareil'] || payload.device_id || payload['Device ID'])
+  };
+  event.id = text_(payload.event_id) || eventId_(event);
+  return event;
+}
+
+function isOudexFlow_(payload) {
+  const names = [payload.product, payload.db_file_name, payload['Base locale']].join(' ').toLowerCase();
+  return /oudex flow|dossierflow|suivipro/.test(names);
+}
+
+function eventTime_(payload) {
+  const candidates = [payload.event_time_utc, payload.timestamp_utc, payload['Timestamp UTC']];
+  for (const item of candidates) {
+    const parsed = new Date(item || '');
+    if (!isNaN(parsed.getTime())) {
+      return parsed;
+    }
+  }
+  return oldTime_(payload.Date, payload.Heure) || new Date();
+}
+
+function payloadAction_(payload) {
+  if (payload.event === 'data_update_applied') {
+    return { data_full: DB_FULL, data_recent_attachments: DB_RECENT }[payload.update_scope] || DB_ONLY;
+  }
+  return action_(payload.Action || payload.event);
+}
+
+function action_(input) {
+  const raw = String(input || '').trim();
+  const key = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return ACTIONS[key] || text_(raw) || 'Action';
+}
+
+// The pack received last, by the date in its name: "DB Only - 05.08.2026 - 13H42.tmpack".
+function latestFile_(names) {
+  let best = '', bestStamp = '';
+  names.forEach(function(name) {
+    const found = String(name || '').match(/(\d{2})\.(\d{2})\.(\d{4})(?:\D+(\d{1,2})H(\d{2}))?/i);
+    const stamp = found ? found[3] + found[2] + found[1] + pad2_(found[4]) + pad2_(found[5]) : '0';
+    if (name && stamp > bestStamp) {
+      best = name;
+      bestStamp = stamp;
+    }
+  });
+  return text_(best).replace(/\.tmpack$/i, '');
+}
+
+// "1h 31m 23s" in days, the unit of a duration in a spreadsheet.
+function duration_(input) {
+  const found = String(input || '').match(/^(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:(\d+)s)?$/);
+  const seconds = found ? Number(found[1] || 0) * 3600 + Number(found[2] || 0) * 60 + Number(found[3] || 0) : 0;
+  return seconds ? seconds / 86400 : '';
+}
+
+function eventId_(event) {
+  const seed = [event.product, event.deviceId, event.time.toISOString(), event.action, event.version].join('|');
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, seed, Utilities.Charset.UTF_8);
+  return 'server-' + digest.map(function(byte) { return ('0' + ((byte + 256) % 256).toString(16)).slice(-2); }).join('').slice(0, 32);
+}
+
+// ---------------------------------------------------------------------------
+// Histories
+// ---------------------------------------------------------------------------
+function historySheet_(workbook, product) {
+  const name = HISTORY_SHEETS[product];
+  let sheet = workbook.getSheetByName(name);
+  if (!sheet) {
+    sheet = workbook.insertSheet(name);
+    writeHistory_(sheet, []);
+  }
+  return sheet;
+}
+
+function eventRow_(event) {
+  return [event.time, event.device, event.action, event.version, event.base, event.duration, event.deviceId, event.id];
+}
+
+function insertEvent_(sheet, event) {
+  const count = Math.max(0, sheet.getLastRow() - 1);
+  const known = count ? sheet.getRange(2, 1, count, HISTORY_HEADERS.length).getValues() : [];
+  const sameTime = event.time.getTime();
+  const duplicate = known.some(function(row) {
+    return row[7] === event.id || (row[6] === event.deviceId && row[2] === event.action && time_(row[0]) === sameTime);
+  });
+  if (duplicate) {
+    return false;
+  }
+  let position = known.findIndex(function(row) { return time_(row[0]) <= sameTime; });
+  position = (position < 0 ? known.length : position) + 2;
+  if (position > sheet.getMaxRows()) {
+    sheet.insertRowAfter(sheet.getMaxRows());
+  } else {
+    sheet.insertRowBefore(position);
+  }
+  writeEvents_(sheet, position, [event]);
+  return true;
+}
+
+function writeEvents_(sheet, top, events) {
+  const columns = HISTORY_HEADERS.length;
+  const range = sheet.getRange(top, 1, events.length, columns);
+  // The formats first: a version such as 4.4.2 would become a date.
+  range.setNumberFormats(events.map(function() { return HISTORY_FORMATS; }));
+  range.setValues(events.map(eventRow_));
+  range.setHorizontalAlignments(events.map(function() { return HISTORY_ALIGN; }));
+  range.setBackgrounds(events.map(function(event) {
+    return HISTORY_HEADERS.map(function(_, index) { return index === 1 ? deviceColor_(event.deviceId) : '#ffffff'; });
+  }));
+  range.setFontColors(events.map(function(event) {
+    return HISTORY_HEADERS.map(function(_, index) { return index === 2 ? actionColor_(event.action) : index > 5 ? GREY : INK; });
+  }));
+  range.setFontWeight('normal').setVerticalAlignment('middle').setWrap(false)
+    .setBorder(null, null, true, null, null, true, LINE, SpreadsheetApp.BorderStyle.SOLID);
+}
+
+function writeHistory_(sheet, events) {
+  const columns = HISTORY_HEADERS.length;
+  resize_(sheet, Math.max(events.length + 1, 2), columns);
+  heading_(sheet, 1, HISTORY_HEADERS, HISTORY_WIDTHS);
+  sheet.setFrozenRows(1);
+  if (events.length) {
+    writeEvents_(sheet, 2, events);
+  }
+  sheet.getRange(1, 1, sheet.getMaxRows(), columns).createFilter();
+  sheet.hideColumns(columns);
+  sheet.setHiddenGridlines(true);
+}
+
+function readHistory_(sheet, product) {
+  const count = sheet ? sheet.getLastRow() - 1 : 0;
+  if (count < 1) {
     return [];
   }
-  const source = sheet.getRange(2, 1, lastRow - 1, visibleColumnCount).getDisplayValues();
+  // As a value, a duration would be a date that depends on the time zones: its text is safe.
+  const durations = sheet.getRange(2, 6, count, 1).getDisplayValues();
+  return sheet.getRange(2, 1, count, HISTORY_HEADERS.length).getValues().map(function(row, index) {
+    row[5] = durations[index][0];
+    return row;
+  }).filter(function(row) { return time_(row[0]); }).map(function(row) {
+    return { product: product, time: new Date(time_(row[0])), device: String(row[1]), action: String(row[2]), version: String(row[3]),
+      base: String(row[4]), duration: days_(row[5]), deviceId: String(row[6]), id: String(row[7]) };
+  });
+}
+
+function actionColor_(action) {
+  return action === OPENED ? GREEN : action === CLOSED ? GREY : action.indexOf('Mise à jour') === 0 ? AMBER : INK;
+}
+
+function deviceColor_(deviceId) {
+  let hash = 0;
+  for (const letter of String(deviceId)) {
+    hash = ((hash * 31) + letter.charCodeAt(0)) >>> 0;
+  }
+  return DEVICE_COLORS[hash % DEVICE_COLORS.length];
+}
+
+// ---------------------------------------------------------------------------
+// Devices
+// ---------------------------------------------------------------------------
+function refreshDevices_(workbook, signals) {
+  let sheet = workbook.getSheetByName(DEVICES_SHEET);
+  const known = readDevices_(sheet);
+  const devices = deviceList_(allEvents_(workbook), known, signals, new Date());
+  if (!sheet) {
+    sheet = workbook.insertSheet(DEVICES_SHEET, 0);
+  }
+  writeDevices_(sheet, devices, workbook.getSpreadsheetTimeZone());
+}
+
+function allEvents_(workbook) {
+  return Object.keys(HISTORY_SHEETS).reduce(function(events, product) {
+    return events.concat(readHistory_(workbook.getSheetByName(HISTORY_SHEETS[product]), product));
+  }, []);
+}
+
+function readDevices_(sheet) {
+  const count = sheet ? sheet.getLastRow() - DEVICE_TOP : 0;
+  if (count < 1) {
+    return [];
+  }
+  return sheet.getRange(DEVICE_TOP + 1, 1, count, DEVICE_HEADERS.length).getValues().filter(function(row) { return row[13]; }).map(function(row) {
+    return { device: String(row[1]), product: String(row[2]), version: String(row[3]), time: new Date(time_(row[5])), action: String(row[7]),
+      base: String(row[10]), since: new Date(time_(row[11]) || time_(row[5])), note: String(row[12]), deviceId: String(row[13]) };
+  });
+}
+
+// One line per installation. "known" are the lines of the sheet: they keep the remark and the last heartbeat.
+function deviceList_(events, known, signals, now) {
+  const devices = {};
+  function device(item) {
+    const key = item.product + '|' + item.deviceId;
+    devices[key] = devices[key] || { product: item.product, deviceId: item.deviceId, time: new Date(0), since: item.since || item.time,
+      action: '', actionTime: 0, version: '', device: '', base: '', note: '', openings: 0, usage: 0 };
+    return devices[key];
+  }
+  function seen(item) {
+    const line = device(item);
+    if (item.time >= line.time) {
+      line.time = item.time;
+      line.version = item.version || line.version;
+      line.device = item.device || line.device;
+      line.base = item.base || line.base;
+    }
+    const since = item.since || item.time;
+    line.since = since < line.since ? since : line.since;
+    return line;
+  }
+  events.filter(function(event) { return event.deviceId; }).forEach(function(event) {
+    const line = seen(event);
+    if (event.time.getTime() >= line.actionTime) {
+      line.actionTime = event.time.getTime();
+      line.action = event.action;
+    }
+    if (now - event.time <= USAGE_DAYS * DAY) {
+      line.openings += event.action === OPENED ? 1 : 0;
+      line.usage += event.action === CLOSED ? Number(event.duration) || 0 : 0;
+    }
+  });
+  known.forEach(function(item) {
+    const line = seen(item);
+    line.note = item.note;
+    line.action = line.action || item.action;
+  });
+  signals.filter(function(event) { return event.deviceId; }).forEach(seen);
+
+  const list = Object.keys(devices).map(function(key) { return devices[key]; });
+  const latest = {};
+  list.forEach(function(line) {
+    if (!latest[line.product] || compareVersions_(line.version, latest[line.product]) > 0) {
+      latest[line.product] = line.version;
+    }
+  });
+  list.forEach(function(line) {
+    // A new installation on the same computer has a new identifier: the previous one is not a lost device.
+    line.replaced = list.some(function(other) {
+      return other !== line && other.product === line.product && other.device === line.device && other.time > line.time;
+    });
+    line.latest = latest[line.product];
+    line.current = compareVersions_(line.version, line.latest) >= 0;
+    line.days = Math.floor((now - line.time) / DAY);
+  });
+  return list.sort(function(left, right) { return left.replaced - right.replaced || right.time - left.time; });
+}
+
+function writeDevices_(sheet, devices, zone) {
+  const columns = DEVICE_HEADERS.length;
+  const top = DEVICE_TOP + 1;
+  const inUse = devices.filter(function(line) { return !line.replaced; });
+  const active = inUse.filter(function(line) { return line.days <= ACTIVE_DAYS; });
+  if (sheet.getRange(DEVICE_TOP, 1).getValue() !== DEVICE_HEADERS[0]) {
+    resize_(sheet, Math.max(devices.length, 1) + DEVICE_TOP, columns);
+    layoutDevices_(sheet);
+  }
+  const missing = devices.length + DEVICE_TOP - sheet.getMaxRows();
+  if (missing > 0) {
+    sheet.insertRowsAfter(sheet.getMaxRows(), missing);
+  }
+  sheet.getRange(2, 1).setValue('Une ligne par installation. Calculé le ' + Utilities.formatDate(new Date(), zone, 'dd/MM/yyyy à HH:mm')
+    + '. La colonne « Remarque » est à vous : elle est conservée.');
+  const outdated = active.filter(function(line) { return !line.current; }).length;
+  const versions = Object.keys(HISTORY_SHEETS).map(function(product) {
+    const line = devices.find(function(item) { return item.product === product; });
+    return line ? line.latest : '-';
+  });
+  sheet.getRange(3, 1, 2, 8).setNumberFormat('@').setValues([
+    ['ACTIFS', 'À SURVEILLER OU INACTIFS', '', 'ACTIFS À METTRE À JOUR', '', 'DERNIÈRE VERSION OUDEX', '', 'DERNIÈRE VERSION OUDEX FLOW'],
+    [String(active.length), String(inUse.length - active.length), '', String(outdated), '', versions[0], '', versions[1]]
+  ]);
+  sheet.getRange(top, 1, sheet.getMaxRows() - DEVICE_TOP, columns).clearContent();
+  if (!devices.length) {
+    return;
+  }
+
+  const range = sheet.getRange(top, 1, devices.length, columns);
+  range.setNumberFormats(devices.map(function(line) {
+    return DEVICE_FORMATS.map(function(format, index) { return index === 0 && line.replaced ? '@' : format; });
+  }));
+  range.setValues(devices.map(function(line, index) {
+    // The age is a formula, so the state stays right on the days without any event.
+    const age = '=INT(NOW()-F' + (top + index) + ')';
+    return [line.replaced ? REPLACED : age, text_(line.device), line.product, text_(line.version),
+      line.replaced ? '-' : line.current ? 'À jour' : line.latest + ' disponible', line.time, age, text_(line.action) || 'Présence',
+      line.openings, line.usage || '', text_(line.base), line.since, text_(line.note), text_(line.deviceId)];
+  }));
+  range.setHorizontalAlignments(devices.map(function() { return DEVICE_ALIGN; }));
+  range.setFontColors(devices.map(function(line) {
+    return DEVICE_HEADERS.map(function(_, index) {
+      return line.replaced || index === 13 ? GREY : index === 4 ? (line.current ? GREEN : AMBER) : INK;
+    });
+  }));
+  range.setFontWeight('normal').setVerticalAlignment('middle').setWrap(false).setBackground('#ffffff')
+    .setBorder(null, null, true, null, null, true, LINE, SpreadsheetApp.BorderStyle.SOLID);
+  sheet.getRange(top, 1, devices.length, 2).setFontWeight('bold');
+
+  const states = sheet.getRange(top, 1, devices.length, 1);
+  function rule() { return SpreadsheetApp.newConditionalFormatRule().setRanges([states]); }
+  sheet.setConditionalFormatRules([
+    rule().whenTextEqualTo(REPLACED).setFontColor(GREY).build(),
+    rule().whenNumberLessThanOrEqualTo(ACTIVE_DAYS).setBackground(GREEN_BACK).setFontColor(GREEN).build(),
+    rule().whenNumberLessThanOrEqualTo(WATCH_DAYS).setBackground(AMBER_BACK).setFontColor(AMBER).build(),
+    rule().whenNumberGreaterThan(WATCH_DAYS).setBackground(RED_BACK).setFontColor(RED).build()
+  ]);
+}
+
+function layoutDevices_(sheet) {
+  const columns = DEVICE_HEADERS.length;
+  sheet.getRange(1, 1, DEVICE_TOP - 1, columns).setBackground(NIGHT).setVerticalAlignment('middle').setWrap(false);
+  sheet.getRange(1, 1).setValue('Suivi des appareils').setFontColor('#ffffff').setFontSize(16).setFontWeight('bold');
+  sheet.getRange(2, 1).setFontColor(MUTED);
+  sheet.getRange(3, 1, 1, columns).setFontColor(MUTED).setFontSize(8).setHorizontalAlignment('left');
+  sheet.getRange(4, 1, 1, columns).setFontColor(GOLD).setFontSize(16).setFontWeight('bold').setHorizontalAlignment('left');
+  [34, 22, 20, 30, 8].forEach(function(height, index) { sheet.setRowHeight(index + 1, height); });
+  heading_(sheet, DEVICE_TOP, DEVICE_HEADERS, DEVICE_WIDTHS);
+  sheet.setFrozenRows(DEVICE_TOP);
+  sheet.setHiddenGridlines(true);
+}
+
+// ---------------------------------------------------------------------------
+// The workbook of the previous version
+// ---------------------------------------------------------------------------
+function convertOldWorkbook_(workbook) {
+  let signals = [];
+  let converted = false;
+  Object.keys(HISTORY_SHEETS).forEach(function(product) {
+    const name = HISTORY_SHEETS[product];
+    const old = workbook.getSheetByName(name);
+    let draft = workbook.getSheetByName(DRAFT_PREFIX + name);
+    if (!old && draft) {          // stopped between the two names, below: the draft is complete
+      draft.setName(name);
+      return;
+    }
+    if (!old || old.getRange(1, 1).getValue() !== 'ID appareil') {
+      return;
+    }
+    if (draft) {
+      workbook.deleteSheet(draft);
+    }
+    const events = oldEvents_(old, product);
+    draft = workbook.insertSheet(DRAFT_PREFIX + name);
+    writeHistory_(draft, events.filter(function(event) { return event.action !== HEARTBEAT; }));
+    archive_(workbook, old);
+    draft.setName(name);
+    signals = signals.concat(events);
+    converted = true;
+  });
+  const devices = workbook.getSheetByName(DEVICES_SHEET);
+  if (devices && devices.getRange(1, 1).getValue() === 'ID appareil') {
+    archive_(workbook, devices);
+    converted = true;
+  }
+  if (converted) {
+    refreshDevices_(workbook, signals);
+    const tracking = workbook.getSheetByName(OLD_TRACKING_SHEET);
+    if (tracking) {
+      tracking.hideSheet();
+    }
+  }
+}
+
+function archive_(workbook, sheet) {
+  let name = ARCHIVE_PREFIX + sheet.getName();
+  while (workbook.getSheetByName(name)) {
+    name += ' (2)';
+  }
+  sheet.setName(name).hideSheet();
+}
+
+// The rows of an old history, the latest first, each event once.
+function oldEvents_(sheet, product) {
+  const count = sheet.getLastRow() - 1;
+  if (count < 1) {
+    return [];
+  }
+  const flow = product === 'Oudex Flow';
   const seen = {};
-  const result = [];
-  source.forEach(function(inputRow) {
-    const row = inputRow.map(function(cell) { return value_(cell).trim(); });
-    if (!row.some(function(cell) { return !!cell; })) {
+  const events = [];
+  sheet.getRange(2, 1, count, flow ? 10 : 11).getDisplayValues().forEach(function(row) {
+    const time = oldTime_(row[2], row[3]);
+    const action = action_(row[4]);
+    if (!time || action === TEST || /^(codex-test|manual-test-device)$/.test(row[0])) {
       return;
     }
-    row[2] = normalizeLegacyDate_(row[2]);
-    row[3] = normalizeLegacyTime_(row[3]);
-    row[4] = normalizeAction_(row[4]);
-    row[5] = normalizeLegacyVersion_(row[5]);
-    if (row[0] === 'codex-test' || row[0] === 'manual-test-device' || row[4] === 'Test télémétrie') {
-      return;
-    }
-    const key = JSON.stringify(row);
+    const event = { product: product, time: time, device: text_(row[1]), action: action, version: oldVersion_(row[5]),
+      base: latestFile_(flow ? [row[6]] : row.slice(6, 9)), duration: duration_(row[flow ? 8 : 9]), deviceId: text_(row[0]) };
+    event.id = text_(row[flow ? 9 : 10]) || eventId_(event);
+    const key = [event.deviceId, time.getTime(), action].join('|');
     if (!seen[key]) {
       seen[key] = true;
-      result.push(row);
+      events.push(event);
     }
   });
-  result.sort(function(left, right) {
-    return trackingTimestamp_(right) - trackingTimestamp_(left);
-  });
-  return result;
+  return events.sort(function(left, right) { return right.time - left.time; });
 }
 
-function rewriteTrackingSheet_(sheet, headers, widths, rows, prefix) {
-  const totalColumns = headers.length + 1;
-  const filter = sheet.getFilter();
-  if (filter) {
-    filter.remove();
-  }
-  sheet.setFrozenRows(0);
-  if (sheet.getMaxColumns() < totalColumns) {
-    sheet.insertColumnsAfter(sheet.getMaxColumns(), totalColumns - sheet.getMaxColumns());
-  } else if (sheet.getMaxColumns() > totalColumns) {
-    sheet.deleteColumns(totalColumns + 1, sheet.getMaxColumns() - totalColumns);
-  }
-  if (sheet.getMaxRows() > 1) {
-    sheet.deleteRows(2, sheet.getMaxRows() - 1);
-  }
-  const desiredRows = Math.max(100, rows.length + 26);
-  sheet.insertRowsAfter(1, desiredRows - 1);
-
-  const allHeaders = headers.concat([TECHNICAL_EVENT_HEADER]);
-  const headerRange = sheet.getRange(1, 1, 1, totalColumns);
-  headerRange.setNumberFormat('@').setValues([allHeaders]);
-  headerRange
-    .setBackground('#1d2b53')
-    .setFontColor('#ffffff')
-    .setFontWeight('bold')
-    .setHorizontalAlignment('center')
-    .setVerticalAlignment('middle')
-    .setWrap(false);
-  sheet.setRowHeight(1, 30);
-  sheet.setFrozenRows(1);
-
-  if (rows.length) {
-    const values = rows.map(function(row) {
-      return row.concat([eventId_({}, prefix, row)]);
-    });
-    const target = sheet.getRange(2, 1, rows.length, totalColumns);
-    target.setNumberFormat('@').setValues(values);
-    const visible = sheet.getRange(2, 1, rows.length, headers.length);
-    visible
-      .setFontColor('#172033')
-      .setFontWeight('normal')
-      .setHorizontalAlignment('left')
-      .setVerticalAlignment('middle')
-      .setWrap(false);
-    visible.setBackgrounds(rows.map(function(row) {
-      return Array(headers.length).fill(deviceColor_(row[0]));
-    }));
-    sheet.getRange(2, 3, rows.length, 2).setHorizontalAlignment('center');
-    sheet.getRange(2, 6, rows.length, 1).setHorizontalAlignment('center');
-    sheet.getRange(2, headers.length, rows.length, 1).setHorizontalAlignment('center');
-    sheet.setRowHeights(2, rows.length, 24);
-    sheet.getRange(1, 1, rows.length + 1, headers.length).createFilter();
-  }
-
-  widths.forEach(function(width, index) {
-    sheet.setColumnWidth(index + 1, width);
-  });
-  sheet.hideColumns(totalColumns);
+// The programs write "Date" and "Heure" in universal time.
+function oldTime_(date, hour) {
+  const day = String(date || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  const time = String(hour || '').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/) || [0, 0, 0, 0];
+  return day ? new Date(Date.UTC(day[3], day[2] - 1, day[1], time[1], time[2], time[3] || 0)) : null;
 }
 
-function normalizeLegacyDate_(input) {
-  const raw = value_(input).trim();
-  if (/^\d{2}\/\d{2}\/\d{4}$/.test(raw)) {
-    return raw;
-  }
-  if (/^\d{5}(\.0+)?$/.test(raw)) {
-    const date = new Date(Date.UTC(1899, 11, 30) + Number(raw) * 86400000);
-    return pad2_(date.getUTCDate()) + '/' + pad2_(date.getUTCMonth() + 1) + '/' + date.getUTCFullYear();
-  }
-  return raw;
+// Google Sheets had taken some versions for a date, such as 4.4.2002.
+function oldVersion_(input) {
+  return text_(input).replace(/^(\d+\.\d+)\.20(\d{2})$/, function(_, start, end) { return start + '.' + Number(end); });
 }
 
-function normalizeLegacyTime_(input) {
-  const raw = value_(input).trim().replace(',', '.');
-  if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(raw)) {
-    return raw.length === 5 ? raw + ':00' : raw;
-  }
-  const numeric = Number(raw);
-  if (!isNaN(numeric) && numeric >= 0 && numeric < 1) {
-    const total = Math.round(numeric * 86400) % 86400;
-    return pad2_(Math.floor(total / 3600)) + ':' +
-      pad2_(Math.floor((total % 3600) / 60)) + ':' + pad2_(total % 60);
-  }
-  return value_(input).trim();
+// ---------------------------------------------------------------------------
+// Tools
+// ---------------------------------------------------------------------------
+function heading_(sheet, row, headers, widths) {
+  sheet.getRange(row, 1, 1, headers.length).setNumberFormat('@').setValues([headers])
+    .setBackground(HEADER).setFontColor(SKY).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle').setWrap(false);
+  sheet.setRowHeight(row, 32);
+  widths.forEach(function(width, index) { sheet.setColumnWidth(index + 1, width); });
 }
 
-function normalizeLegacyVersion_(input) {
-  const raw = value_(input).trim();
-  if (/^\d{5}$/.test(raw)) {
-    const date = new Date(Date.UTC(1899, 11, 30) + Number(raw) * 86400000);
-    const year = date.getUTCFullYear();
-    if (year >= 2000 && year <= 2099) {
-      return date.getUTCDate() + '.' + (date.getUTCMonth() + 1) + '.' + (year - 2000);
+function resize_(sheet, rows, columns) {
+  if (sheet.getMaxColumns() < columns) {
+    sheet.insertColumnsAfter(sheet.getMaxColumns(), columns - sheet.getMaxColumns());
+  } else if (sheet.getMaxColumns() > columns) {
+    sheet.deleteColumns(columns + 1, sheet.getMaxColumns() - columns);
+  }
+  if (sheet.getMaxRows() < rows) {
+    sheet.insertRowsAfter(sheet.getMaxRows(), rows - sheet.getMaxRows());
+  } else if (sheet.getMaxRows() > rows) {
+    sheet.deleteRows(rows + 1, sheet.getMaxRows() - rows);
+  }
+}
+
+function compareVersions_(left, right) {
+  const parts = [left, right].map(function(version) { return String(version || '').split('.').map(function(part) { return parseInt(part, 10) || 0; }); });
+  for (let index = 0; index < 4; index++) {
+    const difference = (parts[0][index] || 0) - (parts[1][index] || 0);
+    if (difference) {
+      return difference;
     }
   }
-  return raw;
+  return 0;
 }
 
-function trackingTimestamp_(row) {
-  const date = value_(row[2]).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  const time = value_(row[3]).match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-  if (!date) {
-    return 0;
-  }
-  return Date.UTC(
-    Number(date[3]), Number(date[2]) - 1, Number(date[1]),
-    time ? Number(time[1]) : 0,
-    time ? Number(time[2]) : 0,
-    time ? Number(time[3] || 0) : 0
-  );
+function time_(value) {
+  return value && typeof value.getTime === 'function' ? value.getTime() : 0;
+}
+
+// "1:31:23" in days.
+function days_(text) {
+  const parts = String(text || '').split(':').map(Number);
+  return parts.length === 3 ? (parts[0] * 3600 + parts[1] * 60 + parts[2]) / 86400 || 0 : 0;
+}
+
+// What a device sends is text: never a formula.
+function text_(input) {
+  const text = String(input === null || input === undefined ? '' : input).trim().slice(0, 200);
+  return /^[=+\-@]/.test(text) ? "'" + text : text;
 }
 
 function pad2_(value) {
   return ('0' + Number(value || 0)).slice(-2);
 }
 
-function setupTrackingWorkbook() {
-  const historique = getSheet_(OUDEX_SHEET_NAME);
-  const appareils = getSheet_(OUDEX_DEVICES_SHEET_NAME);
-  const flow = getSheet_(OUDEX_FLOW_SHEET_NAME);
-  ensureSheetLayout_(historique, OUDEX_HEADERS, OUDEX_WIDTHS);
-  ensureSheetLayout_(appareils, OUDEX_HEADERS, OUDEX_WIDTHS);
-  ensureSheetLayout_(flow, OUDEX_FLOW_HEADERS, OUDEX_FLOW_WIDTHS);
-  const legacy = getSpreadsheet_().getSheetByName(LEGACY_SHEET_NAME);
-  if (legacy && !legacy.isSheetHidden()) {
-    legacy.hideSheet();
-  }
-}
-
-function value_(input) {
-  if (input === null || input === undefined) {
-    return '';
-  }
-  return String(input);
-}
-
-function json_(obj) {
-  return ContentService
-    .createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
+function json_(content) {
+  return ContentService.createTextOutput(JSON.stringify(content)).setMimeType(ContentService.MimeType.JSON);
 }

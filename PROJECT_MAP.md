@@ -535,6 +535,7 @@ Configuration:
 
 - Without `update_manifest_url` and `github_repository`, `check_updates()` answers `not_configured` and the window says so. A source that fails is an error only when the other one has nothing to offer.
 - `check_updates()` raises `TimeoutError` when the server cannot be reached and `ValueError` when its answer is not a manifest.
+- Which data packs are offered (`effective_local_versions()`): all of them to an empty database that never received one (new installation, factory reset), only newer ones to the others. The versions received are in `settings` (`data_*_version_applied`): keep them when a database is emptied for a new season, otherwise the packs of the old season are offered again. 4.6.0 and older look only at the tables, so take the old packs out of the server manifest as well.
 - A download is checked against `sha256` when the manifest gives one, and then against the signature rules. The applied version is recorded only after the import, or by the new program itself at its first start.
 
 Restore and import (`DB.restore_db()`, `DB.import_datapack()`):
@@ -588,11 +589,13 @@ Important runtime notes:
 - Failed async telemetry sends must be queued in `telemetry_state.json` and retried later instead of being dropped
 - Telemetry state writes are atomic and protected by an in-process lock. Pending flush and live sends must never overwrite each other's state or resurrect an event that was already delivered.
 - Every event carries a deterministic `event_id`; both the local pending queue and the Apps Script receiver use it to make retries idempotent. The pending queue keeps up to 200 distinct events.
-- The POST timeout is 25 seconds. The Apps Script receiver must keep its hot path lightweight: do not resize every column or reformat the whole sheet for every event.
+- The POST timeout is 25 seconds. The Apps Script receiver must keep its hot path lightweight: it writes one line of the history and the few lines of `Appareils`, never the whole history again.
 - Telemetry POST responses are validated. If Apps Script returns `{ok:false}` or an HTML page instead of JSON, the failure is written to `telemetry_state.json` as `last_error` / `last_error_at` and logged to `errors.log`.
 - The private build manifest must keep telemetry enabled with the real Apps Script webhook/token; a sanitized manifest with redacted telemetry values will not send device tracking events from installed builds
-- The Apps Script tracker routes Oudex and Oudex Flow to separate history sheets, keeps a one-row-per-device `Appareils` summary for Oudex, stores event ids in a hidden technical column, and applies a stable background color per device.
-- `Suivi appareils` is a legacy sheet. It can remain archived/hidden, but new events must not be routed there.
+- The workbook: `Historique` (Oudex) and `Oudex Flow` hold the events by the time they happened, because a closing arrives at the next start only; heartbeats are not written there. `Appareils` is calculated again from both after each event; only its column `Remarque` is written by hand, and it is kept. The state is a formula, so it is right on the days without any event.
+- `convertOldWorkbook_()` converts a workbook of the version before 4.6.1 at the first event, and hides the old sheets under `Archive …`.
+- Reading (`{"read_key": …}` by POST) needs `READ_KEY`, which is not the token: every installed program knows the token. The real values are in `docs/google_apps_script_device_telemetry.private.gs`, otherwise the same file.
+- `tests/tracking_script.js` runs the script with an imitation of Google Sheets (`tests/test_tracking_script.py`, needs Node.js). After a change, deploy a **new version of the existing deployment**: its address must stay the same.
 
 ## 11. User Guide, Video Playlist, External Resources
 

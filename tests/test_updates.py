@@ -225,6 +225,17 @@ class CheckTests(UpdateTestCase):
         self.assertFalse(self.answer(data=data)['data_update_full'])
         self.assertEqual('pack.tmpack', updater.effective_local_versions(self.db.base_dir)['data_full_filename'])
 
+    def test_a_database_emptied_for_a_new_season_is_not_offered_the_old_packs(self) -> None:
+        old, new = ({'version': version, 'drive_file_id': FILE_ID} for version in ('2026-05-01-10h00', '2027-01-15-10h00'))
+        kinds = ('data', 'data_db_only', 'data_recent_attachments')
+        self.assertTrue(self.answer(**dict.fromkeys(kinds, old))['data_update'], 'a new installation')
+        updater.record_data_version_applied(self.db, old['version'], pack_kind='full', filename='pack.tmpack')
+        self.assertTrue(updater._local_database_is_empty())
+        self.assertEqual('up_to_date', self.answer(**dict.fromkeys(kinds, old))['status'])
+        self.assertTrue(self.answer(data=new)['data_update_full'], 'a pack of the new season')
+        self.db.factory_reset()
+        self.assertTrue(self.answer(data=old)['data_update_full'], 'a factory reset forgets the packs')
+
     def test_a_server_that_cannot_be_reached_is_told_from_a_bad_answer(self) -> None:
         self.configure(update_manifest_url=ADDRESS)
         with self.assertRaises(TimeoutError):
