@@ -157,5 +157,7 @@ Build-Program $exe
 $setup = Build-Installer $name
 Write-Host ''
 Write-Host "Installer: $setup"
-Write-Host "SHA-256:   $((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash)"
+# Not Get-FileHash: it is missing when this script is started from PowerShell 7.
+$bytes = [System.Security.Cryptography.SHA256]::Create().ComputeHash([System.IO.File]::ReadAllBytes($setup))
+Write-Host "SHA-256:   $(-join ($bytes | ForEach-Object { $_.ToString('X2') }))"
 if ($name.EndsWith('_interne')) { Write-Warning 'This installer holds private addresses or data: do not publish it.' }
