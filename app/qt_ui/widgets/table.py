@@ -8,6 +8,7 @@ from PySide6.QtGui import QColor, QPainter, QTextOption
 from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QStyle, QStyledItemDelegate, QStyleOptionHeader, QTableView, QToolTip
 
 from ..i18n import mixed_text, tr_text
+from ..palettes import current
 
 
 def _natural_sort_key(value) -> tuple:
@@ -257,7 +258,7 @@ class WrappedHeaderView(QHeaderView):
             text_option.setAlignment(Qt.AlignCenter)
             text_option.setWrapMode(QTextOption.WordWrap)
 
-            painter.setPen(QColor('#38BDF8'))
+            painter.setPen(QColor(current().highlight))
             painter.setFont(self.font())
             painter.drawText(text_rect, original_text, text_option)
         finally:

@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/banner.svg" alt="Oudex — Export and trading management" width="100%">
+<img src="docs/banner.png" alt="Oudex — Export and trading management" width="100%">
 
-[![Release](https://img.shields.io/github/v/release/OudexSA/Oudex?color=f0c12e&label=release)](https://github.com/OudexSA/Oudex/releases/latest)
+[![Release](https://img.shields.io/github/v/release/OudexSA/Oudex?color=2a7d4c&label=release)](https://github.com/OudexSA/Oudex/releases/latest)
 [![Tests](https://github.com/OudexSA/Oudex/actions/workflows/tests.yml/badge.svg)](https://github.com/OudexSA/Oudex/actions/workflows/tests.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE.txt)
 [![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%2B-1f7fd1.svg)](https://github.com/OudexSA/Oudex/releases/latest)
@@ -22,6 +22,7 @@
 
 - **Free and open source**, without account, subscription or cloud: the data stay on your computer, in one SQLite file.
 - **Four languages**: French, English, Spanish and Arabic, with a real right-to-left interface.
+- **Comfortable for the eyes**: four sets of colours, dark or light, chosen in the settings.
 - **Made for consignment sales**: partner liquidations, commission, customs costs, advances, split payments.
 - **Documents ready to send**: invoices with your own template, client statements, reports for the accountant.
 
@@ -159,12 +160,13 @@ app/
   exporters.py, excel_report.py  what the Excel reports contain, and how they look
   liquidation_pdf.py, pdf_generator.py
   qt_ui/
-    main_window.py, theme.py, i18n.py
+    main_window.py, theme.py, palettes.py, i18n.py
     pages/  dialogs/  widgets/  models/
     services/                 business rules (repositories.py), updates, device tracking
 templates/                    invoice templates
 tests/                        unit tests
 tools/                        demonstration data, user guides, pictures, licence notices, release
+brand/                        logo and the pictures made from it
 docs/                         user guides and their texts (guide/), pictures, script that receives the device tracking
 build_installer.ps1, Oudex.iss
 ```

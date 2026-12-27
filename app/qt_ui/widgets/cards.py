@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..i18n import text_side
+from ..palettes import paint
 
 
 class MetricCard(QFrame):
@@ -23,11 +24,12 @@ class MetricCard(QFrame):
         # ── Accent strip (left vertical bar) ───────────────────────────────
         self._strip = QFrame()
         self._strip.setFixedWidth(4)
-        self._strip.setStyleSheet(
+        paint(
+            self._strip,
             'background: qlineargradient(x1:0,y1:0,x2:0,y2:1,'
-            ' stop:0 #818CF8, stop:0.5 #6366F1, stop:1 #4F46E5);'
+            ' stop:0 @strip_top@, stop:0.5 @strip_middle@, stop:1 @strip_end@);'
             ' border-radius: 3px;'
-            ' margin: 8px 0 8px 0;'
+            ' margin: 8px 0 8px 0;',
         )
         outer.addWidget(self._strip)
 

@@ -91,6 +91,7 @@ Important:
     - `detail_dialog.py` — record detail/fiche dialog
 - Theme / stylesheet:
   - [app/qt_ui/theme.py](app/qt_ui/theme.py)
+  - [app/qt_ui/palettes.py](app/qt_ui/palettes.py)
 - Internationalisation (i18n):
   - [app/qt_ui/i18n.py](app/qt_ui/i18n.py)
 - Base page (shared layout for all data pages):
@@ -489,7 +490,7 @@ Important for shipments page:
 
 Important current Excel export behavior:
 
-- `app/report_palette.py` holds the colours of the interface for the documents. `app/excel_report.py` decides how every workbook looks (`Report`, `Sheet`, `Column`, `Sum`); `app/exporters.py` only says what each report contains. Never style a cell in `exporters.py`
+- `app/report_palette.py` holds the colours of the documents, the same whatever the colours of the interface. `app/excel_report.py` decides how every workbook looks (`Report`, `Sheet`, `Column`, `Sum`); `app/exporters.py` only says what each report contains. Never style a cell in `exporters.py`
 - Every sheet: rows 1-4 are the title band (title, filters, labels, key figures), row 6 the headings, data from row 7. One long table is frozen and filtered below its headings (`keep_headings`); the company summaries scroll normally
 - `Column(kind)` gives the format: dates and amounts must stay real dates and numbers. Totals are `SUBTOTAL(109, ...)`, so they follow the filter; with several currencies there is one `SUMIF` total per currency
 - `Report.save` writes the result beside each formula, because phones and the protected view do not calculate. Write formulas only through `Sheet.formula(...)` or a `(formula, result)` value
@@ -661,14 +662,19 @@ Important version source:
   - [app/qt_ui/theme.py](app/qt_ui/theme.py) — single central Qt stylesheet (colors, fonts, button sizes, filter buttons, cards, tables, etc.)
   - Size/height overrides set in Python code must also be updated to stay consistent with the stylesheet
 
-Current active color palette (as of 2026-04-16):
+Colours of the interface:
 
-- Theme name: **Deep Slate + Cyan/Teal**
-- Background: `#080E1C` (deepest graphite-navy)
-- Cards: `#0E1628` (warm slate)
-- Accent: `#0EA5E9` (sky-teal), secondary `#38BDF8`
-- Borders are teal-tinted (`rgba(56,189,248,...)`)
-- Metric card values (`#MetricValue`, `#MetricValueCompact`, `#SummaryValue`) are always `#FFD336` (yellow) — do not change to ACCENT2 or any other color
+- [app/qt_ui/palettes.py](app/qt_ui/palettes.py) holds the four sets: `rind` (default), `night`, `morning` (light) and `classic` (until 4.7). The user chooses in *Paramètres*; the choice is kept in `QSettings('Oudex', 'Oudex')`, key `ui/palette`, and `manager().paletteChanged` tells the open windows
+- Never write a colour in a page or a dialog. In the style sheet use the names at the top of `build_stylesheet()`; for one widget use `palettes.paint(widget, 'color:@muted@;')`, which follows the choice; in a drawing or an HTML text read `palettes.current()` each time
+- A new colour is a field of `Palette` with a value in each set. `tests/test_palettes.py` checks the contrast of the texts (4.5 at least; `classic` is kept as it was)
+- Amounts (`#MetricValue`, `#MetricValueCompact`, `#SummaryValue`) always use `value`, never the accent
+- The Fluent theme stays dark with every set, `morning` included: the style sheet gives all the visible colours
+- The documents do not follow the choice: `app/report_palette.py`
+- The Android application of the owner has the same four sets (`Ui.java`)
+
+Icon and pictures of the brand:
+
+- `brand/logo.png` is the source. `python tools/make_brand.py` makes `Oudex.ico`, `docs/logo.png`, `docs/banner.png`, the pictures of the installer and `brand/social-preview.png` (chosen by hand in the settings of the GitHub repository)
 
 App title display note (Fluent window only):
 

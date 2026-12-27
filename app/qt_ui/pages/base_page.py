@@ -4,6 +4,7 @@ from PySide6.QtWidgets import QFrame, QScrollArea, QVBoxLayout, QWidget
 
 from ..compat import set_style
 from ..i18n import manager, set_widget_direction, tr
+from ..palettes import manager as palette_manager
 from ..theme import build_stylesheet
 
 
@@ -36,6 +37,7 @@ class BasePage(QWidget):
         self.root_layout.setSpacing(12)
         set_widget_direction(self)
         self._i18n.langChanged.connect(self._on_lang_changed)
+        palette_manager().paletteChanged.connect(self._on_palette_changed)
 
     def translated_page_title(self) -> str:
         return tr(self.page_title_key, self.page_title) if getattr(self, 'page_title_key', '') else self.page_title
@@ -47,6 +49,9 @@ class BasePage(QWidget):
         set_style(self, build_stylesheet())   # the font depends on the language
         set_widget_direction(self)
         self.retranslate_ui()
+
+    def _on_palette_changed(self, _name: str) -> None:
+        set_style(self, build_stylesheet())
 
     def search_pages(self) -> list[BasePage]:
         """The pages whose `search_edit` receives the sidebar search."""

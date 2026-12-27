@@ -17,6 +17,7 @@ from app.branding import (
     APP_NAME, APP_SUBTITLE, ICON_FILENAMES, USER_GUIDES,
 )
 from app.logger import get_logger, log_exception
+from . import palettes
 from .compat import (
     HAS_FLUENT, FluentWindow, NavigationItemPosition,
     apply_theme, icon, open_local_path, set_style, show_info, show_warning,
@@ -510,7 +511,7 @@ class _SidebarSearch(QWidget):
 
         lbl = QLabel('🔍')
         lbl.setFixedWidth(18)
-        lbl.setStyleSheet('color:#6b7a99; font-size:11pt;')
+        palettes.paint(lbl, 'color:@sidebar_muted@; font-size:11pt;')
         bl.addWidget(lbl)
 
         self._edit = QLineEdit()
@@ -599,18 +600,18 @@ class _DevInfo(QWidget):
 
         sep = QFrame()
         sep.setFrameShape(QFrame.HLine)
-        sep.setStyleSheet('background:#283348; max-height:1px; margin-bottom:1px;')
+        palettes.paint(sep, 'background:@divider@; max-height:1px; margin-bottom:1px;')
         lay.addWidget(sep)
 
         self.name = _ExternalLinkLabel(tr('dev_info_by'), contact['page'])
         name = self.name
-        name.setStyleSheet('font-size:8.5pt; font-weight:600; color:#d0d8ea; padding-top:1px;')
+        palettes.paint(name, 'font-size:8.5pt; font-weight:600; color:@sidebar_text@; padding-top:1px;')
         name.setWordWrap(False)
         lay.addWidget(name)
 
         email = contact['email']
         self.address = _ExternalLinkLabel(email or contact['page'].removeprefix('https://'), f'mailto:{email}' if email else contact['page'])
-        self.address.setStyleSheet('font-size:8.5pt; color:#7e90ad; padding-bottom:1px;')
+        palettes.paint(self.address, 'font-size:8.5pt; color:@sidebar_muted@; padding-bottom:1px;')
         lay.addWidget(self.address)
         self.address.setHidden(not self.address.text())
         self.retranslate_ui()
@@ -683,6 +684,7 @@ if HAS_FLUENT and FluentWindow is not None and NavigationItemPosition is not Non
             self._page_widgets = []
             self._page_map = {}
             self._i18n.langChanged.connect(self._on_lang_changed)
+            palettes.manager().paletteChanged.connect(self._on_palette_changed)
             self._hamburger_killers: list = []  # keep EventFilter refs alive
 
             TOP = NavigationItemPosition.TOP
@@ -1005,16 +1007,16 @@ if HAS_FLUENT and FluentWindow is not None and NavigationItemPosition is not Non
         def _apply_unified_theme(self):
             """
             Force a unified background on the Fluent navigation panel:
-            - Same BG color as the main window (no visible split)
+            - The pages and the sidebar each have the colour of the palette, without a line between them
             - Remove right-border separator line
             All done via Qt palette + direct stylesheet on internal widgets
             so qfluentwidgets' own CSS cannot override it.
             """
-            BG = '#131C2E'
+            BG, SIDEBAR = palettes.current().window, palettes.current().sidebar
             from PySide6.QtGui import QPalette, QColor
             from PySide6.QtWidgets import QFrame
 
-            bg_color = QColor(BG)
+            bg_color, side_color = QColor(BG), QColor(SIDEBAR)
 
             # 1. Force window background
             try:
@@ -1029,8 +1031,8 @@ if HAS_FLUENT and FluentWindow is not None and NavigationItemPosition is not Non
             try:
                 ni = self.navigationInterface
                 pal = ni.palette()
-                pal.setColor(QPalette.Window, bg_color)
-                pal.setColor(QPalette.Base,   bg_color)
+                pal.setColor(QPalette.Window, side_color)
+                pal.setColor(QPalette.Base,   side_color)
                 ni.setPalette(pal)
                 ni.setAutoFillBackground(True)
             except Exception:
@@ -1040,12 +1042,12 @@ if HAS_FLUENT and FluentWindow is not None and NavigationItemPosition is not Non
             try:
                 panel = self.navigationInterface.panel
                 pal = panel.palette()
-                pal.setColor(QPalette.Window, bg_color)
-                pal.setColor(QPalette.Base,   bg_color)
+                pal.setColor(QPalette.Window, side_color)
+                pal.setColor(QPalette.Base,   side_color)
                 panel.setPalette(pal)
                 panel.setAutoFillBackground(True)
                 # Direct inline stylesheet overrides qfluentwidgets internal CSS
-                set_style(panel, f'background-color: {BG}; border: none; border-right: none;')
+                set_style(panel, f'background-color: {SIDEBAR}; border: none; border-right: none;')
             except Exception:
                 pass
 
@@ -1078,14 +1080,14 @@ if HAS_FLUENT and FluentWindow is not None and NavigationItemPosition is not Non
                 for child in panel.findChildren(QAbstractScrollArea):
                     try:
                         pal = child.palette()
-                        pal.setColor(QPalette.Window, bg_color)
-                        pal.setColor(QPalette.Base,   bg_color)
+                        pal.setColor(QPalette.Window, side_color)
+                        pal.setColor(QPalette.Base,   side_color)
                         child.setPalette(pal)
                         child.setAutoFillBackground(True)
                         child.viewport().setAutoFillBackground(True)
                         vpal = child.viewport().palette()
-                        vpal.setColor(QPalette.Window, bg_color)
-                        vpal.setColor(QPalette.Base,   bg_color)
+                        vpal.setColor(QPalette.Window, side_color)
+                        vpal.setColor(QPalette.Base,   side_color)
                         child.viewport().setPalette(vpal)
                     except Exception:
                         pass
@@ -1117,6 +1119,18 @@ if HAS_FLUENT and FluentWindow is not None and NavigationItemPosition is not Non
                         sw.setAutoFillBackground(True)
                     except Exception:
                         pass
+            except Exception:
+                pass
+
+            # 8. The buttons of the title bar are drawn on the background of the pages
+            try:
+                text = QColor(palettes.current().text)
+                for name in ('minBtn', 'maxBtn', 'closeBtn'):
+                    button = getattr(self.titleBar, name)
+                    button.setNormalColor(text)
+                    if name != 'closeBtn':   # that one turns red
+                        button.setHoverColor(text)
+                        button.setPressedColor(text)
             except Exception:
                 pass
 
@@ -1235,6 +1249,13 @@ if HAS_FLUENT and FluentWindow is not None and NavigationItemPosition is not Non
             _run_later(self, self._align_window_title, 60)
             _run_later(self, self._refresh_native_frame, 80)
 
+        def _on_palette_changed(self, _name: str):
+            apply_theme(QApplication.instance(), dark=True)
+            self._retranslate_ui()
+            self._apply_unified_theme()
+            _run_later(self, self._flush_visual_refresh, 0)
+            _run_later(self, self._apply_unified_theme, 60)
+
         def _on_visible_page_changed(self, _index: int) -> None:
             self.current_page().open(self._search_text)
 
@@ -1306,6 +1327,7 @@ else:
             self._startup_update_check = None
             self._startup_telemetry_scheduled = False
             self._i18n.langChanged.connect(self._on_lang_changed)
+            palettes.manager().paletteChanged.connect(self._on_palette_changed)
             self.setWindowTitle(APP_NAME)
             try:
                 from PySide6.QtGui import QIcon as _QI
@@ -1509,6 +1531,9 @@ else:
             self.page_title_lbl.setText(self.current_page().translated_page_title())
 
         def _on_lang_changed(self, _code: str):
+            self._retranslate_ui()
+
+        def _on_palette_changed(self, _name: str):
             self._retranslate_ui()
 
         def current_page(self) -> _LazyPageHost:

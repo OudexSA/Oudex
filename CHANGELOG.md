@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- New identity: the watermelon penguin is the icon of the program, of its shortcuts and of the installer, and the interface takes its colours.
+- *Settings* has a choice of four sets of colours: *Watermelon rind* (default), *Penguin night*, *Morning* (light) and *Classic*, the colours of the earlier versions. The change is immediate and kept for each Windows user.
+- Excel reports, PDF documents and the general invoice template use the new colours, the same for everybody. The invoice templates of the companies do not change.
+- User guides: new look and pictures, and a section on the colours, in the three languages.
+- `tools/make_brand.py` makes every picture of the brand from `brand/logo.png`.
+
 ## 4.7.0 — 2026-12-24
 
 - New page *Partner view*: the season from the side of the partner, for all the companies together. Its tabs show the trailers received from the companies, those sold to the clients, what is still to pay to the companies, what the clients still have to pay, the customs, and all the movements of money. Each tab has the totals by company or client, and the detail by trailer.

@@ -12,9 +12,9 @@ from typing import Any, Iterable
 from app import report_palette as palette
 from app.invoice_data import Invoice, InvoiceLine, address_lines, city_line, french_date, text
 
-NIGHT, HEADER, SKY, GOLD, MUTED, INK, GREY, LINE, STRIPE, TOTAL = (
+NIGHT, HEADER, LEAF, RULE, GOLD, MUTED, INK, GREY, LINE, STRIPE, TOTAL = (
     f'#{color}' for color in (
-        palette.NIGHT, palette.HEADER, palette.SKY, palette.GOLD, palette.MUTED, palette.INK, palette.GREY, palette.LINE, palette.STRIPE, palette.TOTAL))
+        palette.NIGHT, palette.HEADER, palette.LEAF, palette.RULE, palette.GOLD, palette.MUTED, palette.INK, palette.GREY, palette.LINE, palette.STRIPE, palette.TOTAL))
 
 
 def amount(value: Any, decimals: int = 2) -> str:
@@ -84,14 +84,14 @@ def table(headings: Iterable[str], rows: Iterable[Iterable[str]], widths: Iterab
             for cell, width, side in zip(cells, widths, align)
         ) + '</tr>'
 
-    result = f'background-color:{TOTAL};font-weight:600;border-top:1px solid {SKY}'
+    result = f'background-color:{TOTAL};font-weight:600;border-top:1px solid {RULE}'
     body = ''.join(
         line(row, style=result if position in strong else f"border-bottom:1px solid {LINE}{f';background-color:{STRIPE}' if position % 2 else ''}")
         for position, row in enumerate(rows)
     )
     return (
         '<table width="100%" cellspacing="0" cellpadding="6" style="border-collapse:collapse">'
-        f"<thead>{line(headings, 'th', f'background-color:{HEADER};color:{SKY};font-weight:600;border-bottom:2px solid {SKY}')}</thead>"
+        f"<thead>{line(headings, 'th', f'background-color:{HEADER};color:{LEAF};font-weight:600;border-bottom:2px solid {RULE}')}</thead>"
         + body + (line(total, style=result) if total else '') + '</table>'
     )
 
@@ -113,7 +113,7 @@ def figures(values: Iterable[tuple[str, str]]) -> str:
     """The key figures on a dark band, as on the dashboard."""
     values = list(values)
     cells = ''.join(
-        f'<td width="{100 // len(values) + (index < 100 % len(values))}%" style="background-color:{NIGHT};border-left:3px solid {SKY}">'
+        f'<td width="{100 // len(values) + (index < 100 % len(values))}%" style="background-color:{NIGHT};border-left:3px solid {RULE}">'
         f'<span style="color:{MUTED};font-size:8pt">{escape(label)}</span><br><span style="color:{GOLD};font-size:13pt;font-weight:600">{escape(value)}</span></td>'
         for index, (label, value) in enumerate(values)
     )
@@ -126,9 +126,9 @@ def letterhead(company: Any, title: str, subtitle: str = '', logo: str = '') -> 
     picture = f'{_logo_tag(logo)}<br>' if logo else ''
     return (
         '<table width="100%" cellspacing="0" cellpadding="4" style="border-collapse:collapse"><tr>'
-        f'<td width="55%" valign="bottom" style="border-bottom:2px solid {SKY}">{picture}<span style="font-size:15pt;font-weight:600;color:{NIGHT}">{escape(text(company, "name"))}</span>'
+        f'<td width="55%" valign="bottom" style="border-bottom:2px solid {RULE}">{picture}<span style="font-size:15pt;font-weight:600;color:{NIGHT}">{escape(text(company, "name"))}</span>'
         f'<br><span style="color:{GREY};font-size:8.5pt">{"<br>".join(escape(line) for line in details if line)}</span></td>'
-        f'<td width="45%" align="right" valign="bottom" style="border-bottom:2px solid {SKY}"><span style="font-size:15pt;font-weight:600;color:{NIGHT}">{escape(title)}</span>'
+        f'<td width="45%" align="right" valign="bottom" style="border-bottom:2px solid {RULE}"><span style="font-size:15pt;font-weight:600;color:{NIGHT}">{escape(title)}</span>'
         f'<br><span style="color:{GREY};font-size:9pt">{escape(subtitle)}</span></td></tr></table>'
     )
 
@@ -182,8 +182,8 @@ def write_invoice_pdf(invoice: Invoice, path: str, logo: str = '') -> None:
       {gap()}
       {table(('Désignation', 'Unité', 'Qté', 'Prix unitaire', 'Prix total'), lines, (44, 10, 13, 15, 18), 'lcrrr')}
       <table width="100%" cellspacing="0" cellpadding="8" style="border-collapse:collapse"><tr>
-        <td width="70%" valign="middle" style="background-color:{TOTAL};font-weight:600;border-top:2px solid {SKY}">{escape(label)}</td>
-        <td width="30%" align="right" style="background-color:{TOTAL};font-weight:600;font-size:12pt;border-top:2px solid {SKY}">{escape(amount(invoice.total))}</td>
+        <td width="70%" valign="middle" style="background-color:{TOTAL};font-weight:600;border-top:2px solid {RULE}">{escape(label)}</td>
+        <td width="30%" align="right" style="background-color:{TOTAL};font-weight:600;font-size:12pt;border-top:2px solid {RULE}">{escape(amount(invoice.total))}</td>
       </tr></table>
       {gap(14)}
       <table width="100%" cellspacing="0" cellpadding="4"><tr>

@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from app.logger import log_exception
 
+from .. import palettes
 from ..compat import (
     export_start_path,
     last_attachment_export_dir,
@@ -256,6 +257,7 @@ class DataPage(BasePage):
         self.table.apply_columns(self.columns)
         self.table.doubleClicked.connect(self.open_details)
         self.table.selectionModel().selectionChanged.connect(self._selection_changed)
+        palettes.manager().paletteChanged.connect(self._selection_changed)
         self.table.setContextMenuPolicy(Qt.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._open_context_menu)
         table_layout.addWidget(self.table, 1)
@@ -562,10 +564,10 @@ class DataPage(BasePage):
             self.attach_count_label.setText(tr('summary_no_attachment'))
             self.attach_count_label.setToolTip('')
             return
-        prefix = tr('summary_attachments_prefix')
+        prefix, colours = tr('summary_attachments_prefix'), palettes.current()
         self.attach_count_label.setText(
-            f'<span style="color:#A7B4C8;">{prefix}</span>'
-            + '<span style="color:white;">, </span>'.join(f'<span style="color:#FFB900;">{name}</span>' for name in names)
+            f'<span style="color:{colours.note};">{prefix}</span>'
+            + f'<span style="color:{colours.text};">, </span>'.join(f'<span style="color:{colours.mark};">{name}</span>' for name in names)
         )
         self.attach_count_label.setToolTip(f"{prefix} {', '.join(names)}")
 

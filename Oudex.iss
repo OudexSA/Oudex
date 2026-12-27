@@ -35,6 +35,9 @@ ArchitecturesAllowed=x64compatible
 MinVersion=10.0
 
 SetupIconFile=Oudex.ico
+; For screens at 100 % and 200 %. Made by tools\make_brand.py.
+WizardImageFile=brand\wizard.bmp,brand\wizard-200.bmp
+WizardSmallImageFile=brand\wizard-small.bmp,brand\wizard-small-200.bmp
 UninstallDisplayIcon={app}\{#AppExeName}
 
 OutputDir=installer_out

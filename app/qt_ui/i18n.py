@@ -1312,6 +1312,23 @@ TRANSLATIONS['ar'].update({
     'settings_manifest_summary': 'التحديثات: البرنامج، القاعدة الكاملة، القاعدة فقط، أو القاعدة مع مرفقات آخر 7 أيام.',
 })
 
+TRANSLATIONS['fr'].update({
+    'settings_colours': 'Couleurs de l\'interface',
+    'palette_rind': 'Écorce de pastèque', 'palette_night': 'Nuit du manchot', 'palette_morning': 'Matin', 'palette_classic': 'Classique',
+})
+TRANSLATIONS['en'].update({
+    'settings_colours': 'Interface colours',
+    'palette_rind': 'Watermelon rind', 'palette_night': 'Penguin night', 'palette_morning': 'Morning', 'palette_classic': 'Classic',
+})
+TRANSLATIONS['es'].update({
+    'settings_colours': 'Colores de la interfaz',
+    'palette_rind': 'Corteza de sandía', 'palette_night': 'Noche del pingüino', 'palette_morning': 'Mañana', 'palette_classic': 'Clásico',
+})
+TRANSLATIONS['ar'].update({
+    'settings_colours': 'ألوان الواجهة',
+    'palette_rind': 'قشرة البطيخ', 'palette_night': 'ليل البطريق', 'palette_morning': 'الصباح', 'palette_classic': 'الكلاسيكي',
+})
+
 _MANAGER = I18nManager()
 _MANAGER.apply_to_application()
 

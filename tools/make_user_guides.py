@@ -312,7 +312,7 @@ def write_running_heads(guide: Guide, count: int, target: Path) -> None:
     painter = QPainter(writer)
     painter.setLayoutDirection(Qt.RightToLeft if arabic else Qt.LeftToRight)
     painter.setFont(QFont('Sakkal Majalla', 11) if arabic else QFont('Segoe UI', 7))
-    painter.setPen(QColor('#5b6675'))
+    painter.setPen(QColor('#5a6b60'))
     start, end = (Qt.AlignRight, Qt.AlignLeft) if arabic else (Qt.AlignLeft, Qt.AlignRight)
     for index in range(count):
         page = index + 2

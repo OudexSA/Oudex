@@ -29,7 +29,7 @@ from pypdf import PdfReader
 
 ROOT = Path(__file__).resolve().parent.parent
 PUBLISHED = (
-    '.gitattributes', '.github', '.gitignore', 'AGENTS.md', 'app', 'build_installer.ps1', 'CHANGELOG.md', 'CLAUDE.md', 'docs',
+    '.gitattributes', '.github', '.gitignore', 'AGENTS.md', 'app', 'brand', 'build_installer.ps1', 'CHANGELOG.md', 'CLAUDE.md', 'docs',
     'Lancer_Oudex_Qt.bat', 'LICENSE.txt', 'main_qt.py', 'manifest.json', 'Oudex.ico', 'Oudex.iss',
     'PROJECT_MAP.md', 'README.md', 'requirements_qt.txt', 'ruff.toml', 'templates', 'tests', 'THIRD_PARTY_NOTICES.md', 'tools',
     'validate_qt_migration.py',

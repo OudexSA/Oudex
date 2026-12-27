@@ -263,10 +263,10 @@ class Sheet:
             sheet.row_dimensions[self.row].height = 24
             self.row += 1
         header = self.row
-        line = Side(style='medium', color=palette.SKY)
+        line = Side(style='medium', color=palette.RULE)
         for index, column in enumerate(columns, 1):
             cell = sheet.cell(header, index, column.title or None)
-            cell.font, cell.fill = _font(palette.SKY, bold=True), _fill(palette.HEADER)
+            cell.font, cell.fill = _font(palette.LEAF, bold=True), _fill(palette.HEADER)
             cell.alignment, cell.border = self._align(column.kind, wrap=True), Border(bottom=line)
         self._measure(columns, rows, filtered=first_table and total)
         lines = max(_lines(column.title, self.widths[index] - 2) for index, column in enumerate(columns, 1))
@@ -368,7 +368,7 @@ class Sheet:
                     cell.value = f'{self.report.words.total} {code}'.strip()
                 cell.font = _font(bold=True)
                 cell.fill, cell.alignment = _fill(palette.TOTAL), self._align('text' if index == 1 else column.kind)
-                cell.border = Border(top=Side(style='medium' if code in ('', *codes[:1]) else 'thin', color=palette.SKY))
+                cell.border = Border(top=Side(style='medium' if code in ('', *codes[:1]) else 'thin', color=palette.RULE))
             self.row += 1
 
     def note(self, text: str) -> None:
@@ -441,7 +441,7 @@ class Sheet:
             return
         needed = [max(_width(label) + 2, 1.35 * _width(value if isinstance(value, str) else f'{money_text(value[1] if isinstance(value, tuple) else value)} €', True) + 3) for label, value in texts]
         spare = max(0.0, (sum(self.widths.values()) - sum(needed)) / len(needed))
-        column, bar = 1, Side(style='thick', color=palette.SKY)
+        column, bar = 1, Side(style='thick', color=palette.RULE)
         for position, ((label, value), need) in enumerate(zip(texts, needed)):
             if column > last:
                 break
@@ -474,7 +474,7 @@ class Sheet:
         sheet, words = self.sheet, self.report.words
         sheet.sheet_view.showGridLines = False
         sheet.sheet_view.rightToLeft = self.report.rtl
-        sheet.sheet_properties.tabColor = palette.SKY
+        sheet.sheet_properties.tabColor = palette.RULE
         sheet.page_setup.paperSize = sheet.PAPERSIZE_A4
         sheet.page_setup.orientation = 'landscape' if sum(self.widths.values()) > 100 else 'portrait'
         sheet.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)

@@ -72,11 +72,11 @@ class GuidePictures(shots.Pictures):
                 ('left' if at_start != is_rtl() else 'right') + ('' if at_start else ' out')])
         self.found[name] = {'width': widget.width(), 'height': widget.height(), 'marks': places}
 
-    def show_page(self, name: str, key: str, marks=lambda _page: ()) -> None:
+    def show_page(self, name: str, key: str, marks=lambda _page: (), size: tuple[int, int] = WINDOW) -> None:
         host = self.window._page_map[key]
         self.window.switchTo(host)
-        shots.picture_of(self.window, WINDOW)   # laid out before the marks are measured
-        self.keep(name, self.window, WINDOW, marks(host._page))
+        shots.picture_of(self.window, size)   # laid out before the marks are measured
+        self.keep(name, self.window, size, marks(host._page))
 
     def show_form(self, name: str, dialog: QWidget, size: tuple[int, int], marks=lambda _dialog: (), prepare=None) -> None:
         dialog.setWindowState(Qt.WindowNoState)
@@ -231,9 +231,9 @@ class GuidePictures(shots.Pictures):
 
     def administration(self) -> None:
         self.show_page('settings', 'settings', lambda page: (
-            [button for button, key in page._buttons if not key.startswith('settings_')],
-            [button for button, key in page._buttons if key.startswith('settings_')],
-            [edit for _key, edit in page._path_rows], page.info_label))
+            [button for button, key in page._buttons if not key.startswith(('settings_', 'palette_'))],
+            [button for button, key in page._buttons if key.startswith('settings_')], list(page.palette_buttons.values()),
+            [edit for _key, edit in page._path_rows], page.info_label), size=(1366, 880))
         dialog = self.update_window()
         self.show_form('updates', dialog, (1120, 720), lambda form: (form.btn_check, form.lbl_local_app, form.lbl_remote_data, form.btn_data, form.lbl_status))
 

@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 from app.logger import get_logger
 
 from .i18n import tr
+from .palettes import current
 
 HAS_FLUENT = False
 IS_DARK = True
@@ -187,7 +188,7 @@ def apply_theme(app: QApplication, dark: bool = True) -> None:
     if HAS_FLUENT and Theme is not None:
         setTheme(Theme.DARK if dark else Theme.LIGHT)
         try:
-            setThemeColor('#0F6CBD')
+            setThemeColor(current().accent)
         except Exception:
             pass
     app.setStyle('Fusion')

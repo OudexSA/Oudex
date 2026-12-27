@@ -286,12 +286,12 @@ class SimplePdfTests(ExportTestCase):
         document = QPdfDocument()
         self.addCleanup(document.close)
         document.load(self.export(self.make_invoice()))
-        page = QImage(QSize(600, 850), QImage.Format_RGB32)
+        page = QImage(QSize(1200, 1700), QImage.Format_RGB32)   # large enough for thin letters to be drawn in full
         page.fill(QColor('white'))
         painter = QPainter(page)
         painter.drawImage(0, 0, document.render(0, page.size()))
         painter.end()
-        black = sum(page.pixelColor(x, y).lightness() < 60 for x in range(30, 570) for y in range(150, 500))
+        black = sum(page.pixelColor(x, y).lightness() < 60 for x in range(60, 1140) for y in range(300, 1000))
         self.assertGreater(black, 500)
 
     def test_a_long_invoice_continues_under_its_headings(self):

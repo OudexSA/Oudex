@@ -112,6 +112,13 @@ Oudex works on one computer with a local database. It has no user accounts: anyo
 
 > note: Reports, PDF documents and some checking messages are always in French. They are the documents exchanged with the bank, the accountant and the clients.
 
+## Choose the colours
+
+1. Open [[nav_admin]].
+2. Under [[settings_colours]], click [[palette_rind]], [[palette_night]], [[palette_morning]] or [[palette_classic]].
+
+**Result:** the interface changes at once and keeps these colours at the next start. [[palette_morning]] is the light one, and [[palette_classic]] has the colours of the earlier versions. The reports and the invoices do not change.
+
 ## Work with lists
 
 All the pages of records work in the same way.
@@ -704,8 +711,9 @@ The data belong to you and stay on this computer. Nobody else makes copies of th
 ![settings] Settings page
 (1) Backups, transfers, reset and updates.
 (2) Open the folders of the program.
-(3) Where the documents, exports and backups are.
-(4) Version of the program and of the data.
+(3) Colours of the interface.
+(4) Where the documents, exports and backups are.
+(5) Version of the program and of the data.
 
 ## Back up
 

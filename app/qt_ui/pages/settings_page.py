@@ -4,12 +4,13 @@ import shutil
 from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import QTimer, QUrl
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtCore import QRectF, QSize, Qt, QTimer, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QFileDialog,
     QFormLayout,
     QGridLayout,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
     QMessageBox,
@@ -20,6 +21,7 @@ from PySide6.QtWidgets import (
 
 from app.invoice_templates import program_folder, user_folder
 
+from .. import palettes
 from ..compat import show_error, show_info, wait_cursor
 from ..dialogs.update_center_dialog import UpdateCenterDialog, failed_attachments_text
 from ..i18n import set_widget_direction, tr
@@ -28,6 +30,28 @@ from .base_page import BasePage
 
 DATA_FILES = 'DataPack (*.tmpack *.mpack);;Backup ZIP (*.zip);;SQLite DB (*.db);;All files (*.*)'
 BACKUP_FILES = 'Backups (*.zip *.tmpack *.mpack *.db);;All files (*.*)'
+
+
+def _palette_picture(palette: palettes.Palette) -> QIcon:
+    """The sidebar, a card with an amount and a main button, in the colours of a palette."""
+    width, height, scale = 46, 24, 3
+    picture = QPixmap(width * scale, height * scale)
+    picture.setDevicePixelRatio(scale)
+    picture.fill(Qt.transparent)
+    painter = QPainter(picture)
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(QColor(palette.muted))
+    painter.setBrush(QColor(palette.window))
+    painter.drawRoundedRect(QRectF(0.5, 0.5, width - 1, height - 1), 4, 4)
+    painter.setPen(Qt.NoPen)
+    for colour, x, y, w, h in (
+        (palette.sidebar, 1, 1, 11, 22), (palette.card, 15, 4, 27, 8), (palette.value, 18, 7, 14, 2),
+        (palette.accent, 15, 15, 14, 5), (palette.highlight, 32, 16.5, 10, 2),
+    ):
+        painter.setBrush(QColor(colour))
+        painter.drawRoundedRect(QRectF(x, y, w, h), 1.5, 1.5)
+    painter.end()
+    return QIcon(picture)
 
 
 class SettingsPage(BasePage):
@@ -75,6 +99,27 @@ class SettingsPage(BasePage):
         self._folder_button(fl, 1, 1, 'settings_folder_project', partial(self._open_path, Path(self.db.base_dir)))
         self.root_layout.addWidget(folders)
 
+        colours = QWidget(); colours.setObjectName('PanelCard')
+        colours_layout = QVBoxLayout(colours)
+        colours_layout.setContentsMargins(16, 10, 16, 14)
+        colours_layout.setSpacing(8)
+        self.colours_title = QLabel(); self.colours_title.setObjectName('SectionTitle')
+        colours_layout.addWidget(self.colours_title)
+        choices = QHBoxLayout(); choices.setSpacing(12)
+        self.palette_buttons: dict[str, QPushButton] = {}
+        for name, palette in palettes.PALETTES.items():
+            btn = QPushButton(); btn.setObjectName('PaletteChoice')
+            btn.setCheckable(True)
+            btn.setIcon(_palette_picture(palette))
+            btn.setIconSize(QSize(46, 24))
+            btn.setFixedHeight(42)
+            btn.clicked.connect(partial(self._choose_palette, name))
+            choices.addWidget(btn)
+            self._buttons.append((btn, f'palette_{name}'))
+            self.palette_buttons[name] = btn
+        colours_layout.addLayout(choices)
+        self.root_layout.addWidget(colours)
+
         paths_card = QWidget(); paths_card.setObjectName('PanelCard')
         path_layout = QVBoxLayout(paths_card)
         path_layout.setContentsMargins(16, 16, 16, 16)
@@ -96,7 +141,7 @@ class SettingsPage(BasePage):
         il.addWidget(self.info_title)
         self.info_label = QLabel()
         self.info_label.setWordWrap(True)
-        self.info_label.setStyleSheet('font-size:9pt; color:#A7B4C8; padding:1px 0;')
+        palettes.paint(self.info_label, 'font-size:9pt; color:@note@; padding:1px 0;')
         il.addWidget(self.info_label)
         self.root_layout.addWidget(info_card)
         self.retranslate_ui()
@@ -136,6 +181,9 @@ class SettingsPage(BasePage):
         set_widget_direction(self)
         self.paths_title.setText(tr('settings_storage_paths'))
         self.info_title.setText(tr('settings_info_title'))
+        self.colours_title.setText(tr('settings_colours'))
+        for name, btn in self.palette_buttons.items():
+            btn.setChecked(name == palettes.manager().name)
         for btn, key in self._buttons:
             btn.setText(tr(key))
         self.telemetry_toggle_btn.setText(tr('btn_disable_telemetry' if self._telemetry_allowed() else 'btn_enable_telemetry'))
@@ -143,6 +191,10 @@ class SettingsPage(BasePage):
         for label_key, edit in self._path_rows:
             self.path_form.labelForField(edit).setText(tr(label_key))
         self.info_label.setText('\n'.join(self._info_lines()))
+
+    def _choose_palette(self, name: str, _checked: bool = False) -> None:
+        palettes.manager().choose(name)
+        self.retranslate_ui()   # a second click on the same button would leave it unchecked
 
     def _archive_dir(self) -> str:
         return self.db.storage_root('archive_root')

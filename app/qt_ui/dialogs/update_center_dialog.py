@@ -19,6 +19,7 @@ from ..compat import show_error, show_info, show_warning
 from ..services import telemetry, updater
 from ..services.background import BackgroundTask
 from ..i18n import manager, set_widget_direction, tr
+from ..palettes import paint
 
 CHECK_TIMEOUT_SEC = 45   # the update server, twice, then GitHub
 # A download may take any time, as long as data keeps arriving.
@@ -97,7 +98,7 @@ class UpdateCenterDialog(QDialog):
         self._hdr_details = QLabel()
         self._hdr_action = QLabel()
         for header in (self._hdr_package, self._hdr_local, self._hdr_remote, self._hdr_details, self._hdr_action):
-            header.setStyleSheet('font-weight:700; color:#A7B4C8;')
+            paint(header, 'font-weight:700; color:@note@;')
 
         grid.addWidget(self._hdr_package, 0, 0)
         grid.addWidget(self._hdr_local, 0, 1)
@@ -225,7 +226,7 @@ class UpdateCenterDialog(QDialog):
         title.setStyleSheet('font-weight:700;')
         subtitle = QLabel()
         subtitle.setWordWrap(True)
-        subtitle.setStyleSheet('font-size:9pt; color:#A7B4C8;')
+        paint(subtitle, 'font-size:9pt; color:@note@;')
         return title, subtitle
 
     def _wrap_package_kind(self, title: QLabel, subtitle: QLabel) -> QWidget:
@@ -240,7 +241,7 @@ class UpdateCenterDialog(QDialog):
     def _build_details_label(self) -> QLabel:
         label = QLabel('-')
         label.setWordWrap(True)
-        label.setStyleSheet('font-size:9pt; color:#A7B4C8;')
+        paint(label, 'font-size:9pt; color:@note@;')
         return label
 
     def _set_available_button_style(self, button: QPushButton, available: bool) -> None:
@@ -255,9 +256,8 @@ class UpdateCenterDialog(QDialog):
             pass
 
     def _set_remote_version_style(self, label: QLabel, available: bool) -> None:
-        color = '#FFD84D' if available else ''
-        weight = '700' if available else '500'
-        label.setStyleSheet(f'color: {color or "#F5F7FB"}; font-weight: {weight};')
+        color, weight = ('mark', 700) if available else ('text', 500)
+        paint(label, f'color: @{color}@; font-weight: {weight};')
 
     def _refresh_update_visuals(self) -> None:
         self._set_available_button_style(self.btn_app, bool(self.remote_app_info))

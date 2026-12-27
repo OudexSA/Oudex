@@ -112,6 +112,13 @@ Oudex fonctionne sur un seul ordinateur, avec une base de données locale. Il n�
 
 > note: Les rapports, les documents PDF et certains messages de contrôle sont toujours en français. Ce sont les documents échangés avec la banque, le comptable et les clients.
 
+## Choisir les couleurs
+
+1. Ouvrez [[nav_admin]].
+2. Sous [[settings_colours]], cliquez sur [[palette_rind]], [[palette_night]], [[palette_morning]] ou [[palette_classic]].
+
+**Résultat :** l’interface change aussitôt et garde ces couleurs au prochain démarrage. [[palette_morning]] est claire, et [[palette_classic]] reprend les couleurs des versions précédentes. Les rapports et les factures ne changent pas.
+
 ## Travailler avec les listes
 
 Toutes les pages de données fonctionnent de la même façon.
@@ -704,8 +711,9 @@ Les données vous appartiennent et restent sur cet ordinateur. Personne d’autr
 ![settings] Page des paramètres
 (1) Sauvegardes, transferts, réinitialisation et mises à jour.
 (2) Ouvrir les dossiers du programme.
-(3) Emplacement des documents, des exports et des sauvegardes.
-(4) Version du programme et des données.
+(3) Couleurs de l’interface.
+(4) Emplacement des documents, des exports et des sauvegardes.
+(5) Version du programme et des données.
 
 ## Sauvegarder
 

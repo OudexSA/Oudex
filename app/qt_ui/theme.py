@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 from .i18n import LATIN_SIZE, arabic_font, is_rtl
+from .palettes import current, rgba
 
 _ICONS = (Path(__file__).resolve().parent / 'assets' / 'icons').as_posix()
 
@@ -28,34 +29,14 @@ def _arabic_stylesheet(stylesheet: str) -> str:
 
 
 def _latin_stylesheet() -> str:
-    # ── Premium "Deep Slate + Cyan/Teal" palette ─────────────────────────────
-    # Deep rich graphite-slate backgrounds with vivid sky-teal accent system.
-    # Cards lift off with warm slate gradients.
-    # Clean, modern, enterprise-grade aesthetic.
-
-    BG          = '#080E1C'   # deepest graphite-navy — premium, rich
-    CARD        = '#0E1628'   # floating card background — warm slate
-    CARD_ALT    = '#111D30'   # alternate rows / inner panels
-    CARD_SOFT   = '#172338'   # hover-level surfaces
-    CARD_GRAD   = '#0C1422'   # card gradient end — deep-rich bottom
-    BORDER      = 'rgba(56,189,248,0.09)'    # ultra-subtle teal card border
-    BORDER_BTN  = 'rgba(56,189,248,0.25)'    # teal-tinted button border
-    BORDER_INPUT= 'rgba(56,189,248,0.20)'    # teal-tinted input border
-    TEXT        = '#DDE6F5'   # cool-white — sharp on dark slate
-    MUTED       = '#7A92B8'   # slate-blue muted secondary text
-    ACCENT      = '#0EA5E9'   # vivid sky-teal — the hero accent
-    ACCENT2     = '#38BDF8'   # lighter sky-teal for highlights
-    ACCENT_HOVER= '#0284C7'   # deeper teal on hover / pressed
-    ACCENT_SOFT = 'rgba(14,165,233,0.14)'    # very soft teal fill
-    ACCENT_MED  = 'rgba(14,165,233,0.28)'    # medium teal fill
-    SUCCESS     = '#10B981'   # vivid emerald green
-    SUCCESS_SOFT= 'rgba(16,185,129,0.15)'
-    WARNING     = '#F59E0B'   # rich amber
-    WARNING_SOFT= 'rgba(245,158,11,0.15)'
-    DANGER      = '#EF4444'   # clear red
-    DANGER_SOFT = 'rgba(239,68,68,0.15)'
-    SEL_ROW     = 'rgba(14,165,233,0.20)'
-    HOV_ROW     = 'rgba(14,165,233,0.09)'
+    colours = current()
+    BG, CARD, CARD_ALT, CARD_SOFT, CARD_GRAD = colours.base, colours.card, colours.card_alt, colours.card_soft, colours.card_end
+    TEXT, MUTED, VALUE = colours.text, colours.muted, colours.value
+    ACCENT, ACCENT2, ACCENT_HOVER = colours.accent, colours.highlight, colours.accent_hover
+    SUCCESS, WARNING, DANGER = colours.success, colours.warning, colours.danger
+    BORDER, BORDER_BTN, BORDER_INPUT = (rgba(ACCENT2, opacity) for opacity in (colours.border, 0.25, 0.20))
+    ACCENT_SOFT, ACCENT_MED, SEL_ROW, HOV_ROW = (rgba(colours.tint, opacity) for opacity in (0.14, 0.28, 0.20, 0.09))
+    SUCCESS_SOFT, WARNING_SOFT, DANGER_SOFT = (rgba(colour, 0.15) for colour in (SUCCESS, WARNING, DANGER))
 
     font_family = "'Segoe UI', 'Inter', 'Arial'"
     base_font_size = f'{LATIN_SIZE}pt'
@@ -98,7 +79,7 @@ QFrame, QLabel {{
 
 /* ── Sidebar: same background as window, NO border ─────────── */
 #SideBar {{
-    background: {BG};
+    background: {colours.sidebar};
     border: none;
 }}
 
@@ -106,7 +87,7 @@ QFrame, QLabel {{
 NavigationInterface,
 NavigationPanel,
 NavigationWidget {{
-    background: {BG};
+    background: {colours.sidebar};
     border: none;
 }}
 
@@ -115,7 +96,7 @@ NavigationPushButton {{
     font-family: {font_family};
     font-size: {small_font_size};
     font-weight: 600;
-    color: {TEXT};
+    color: {colours.sidebar_text};
     background: transparent;
     border: 1px solid transparent;
     border-radius: 8px;
@@ -128,7 +109,7 @@ NavigationPushButton {{
 NavigationPushButton:hover {{
     background: {ACCENT_SOFT};
     border-color: {ACCENT_MED};
-    color: {TEXT};
+    color: {colours.sidebar_text};
 }}
 NavigationPushButton:pressed {{
     background: {ACCENT_MED};
@@ -201,19 +182,23 @@ QToolTip {{
 #AppTitle {{
     font-size: {app_title_size};
     font-weight: 800;
-    color: {TEXT};
+    color: {colours.sidebar_text};
     letter-spacing: 0.5px;
 }}
 #AppIdentity {{
     background: transparent;
-    border-bottom: 1px solid rgba(255,255,255,0.06);
+    border-bottom: 1px solid {rgba(colours.veil, 0.06)};
     margin-bottom: 2px;
 }}
 #AppSubtitle {{
     font-size: 8.2pt;
     font-weight: 600;
-    color: {MUTED};
+    color: {colours.sidebar_muted};
     letter-spacing: 0.15px;
+}}
+#SidebarSearchEdit {{
+    color: {colours.sidebar_text};
+    placeholder-text-color: {colours.sidebar_muted};
 }}
 #PageTitle {{
     font-size: {page_title_size};
@@ -278,12 +263,12 @@ QToolTip {{
 #MetricValue {{
     font-size: 18pt;
     font-weight: 800;
-    color: #FFD336;
+    color: {VALUE};
 }}
 #MetricValueCompact {{
     font-size: 16pt;
     font-weight: 800;
-    color: #FFD336;
+    color: {VALUE};
 }}
 #MetricSubtitle {{
     font-size: 9.4pt;
@@ -308,7 +293,7 @@ QToolTip {{
 #SummaryValue {{
     font-size: 10pt;
     font-weight: 800;
-    color: #FFD336;
+    color: {VALUE};
 }}
 #SummaryChip {{
     background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
@@ -340,7 +325,7 @@ QToolTip {{
 /* ── Push buttons ───────────────────────────────────────────── */
 QPushButton {{
     background: qlineargradient(x1:0,y1:0,x2:0,y2:1,
-        stop:0 #152133, stop:1 #0E1A28);
+        stop:0 {colours.button_top}, stop:1 {colours.button_end});
     border: 1px solid {BORDER_BTN};
     border-radius: 8px;
     padding: 0 14px;
@@ -398,12 +383,12 @@ QPushButton#RefreshBtn:hover {{
 }}
 QPushButton:hover {{
     background: qlineargradient(x1:0,y1:0,x2:0,y2:1,
-        stop:0 {CARD_SOFT}, stop:1 #172338);
+        stop:0 {CARD_SOFT}, stop:1 {CARD_SOFT});
     border-color: {ACCENT};
     color: {TEXT};
 }}
 QPushButton:pressed {{
-    background: #080E1C;
+    background: {colours.pressed};
 }}
 QPushButton#PrimaryBtn, QPushButton#PrimaryAction {{
     background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
@@ -417,36 +402,44 @@ QPushButton#PrimaryBtn:hover, QPushButton#PrimaryAction:hover {{
         stop:0 {ACCENT2}, stop:1 {ACCENT});
     border-color: {ACCENT2};
 }}
+QPushButton#PaletteChoice {{
+    text-align: left;
+    padding: 0 12px;
+}}
+QPushButton#PaletteChoice:checked {{
+    border: 2px solid {ACCENT2};
+    background: {ACCENT_MED};
+}}
 QPushButton#AttentionAction {{
     color: {WARNING};
     font-weight: 700;
 }}
 QPushButton#AttentionAction:hover {{
-    color: #FCD34D;
+    color: {colours.warning_hover};
     border-color: {WARNING};
     background: {WARNING_SOFT};
 }}
 QPushButton#DangerBtn {{
     background: {DANGER_SOFT};
-    border-color: rgba(239,68,68,0.45);
-    color: #FCA5A5;
+    border-color: {rgba(DANGER, 0.45)};
+    color: {colours.danger_text};
     font-weight: 700;
 }}
 QPushButton#DangerBtn:hover {{
-    background: rgba(239,68,68,0.28);
+    background: {rgba(DANGER, 0.28)};
     border-color: {DANGER};
-    color: white;
+    color: {colours.on_tint};
 }}
 QPushButton#SuccessBtn, QPushButton#NewBtn {{
     background: {SUCCESS_SOFT};
-    border-color: rgba(16,185,129,0.45);
-    color: #6EE7B7;
+    border-color: {rgba(SUCCESS, 0.45)};
+    color: {colours.success_text};
     font-weight: 700;
 }}
 QPushButton#SuccessBtn:hover, QPushButton#NewBtn:hover {{
-    background: rgba(16,185,129,0.28);
+    background: {rgba(SUCCESS, 0.28)};
     border-color: {SUCCESS};
-    color: white;
+    color: {colours.on_tint};
 }}
 QPushButton#SidebarLanguage {{
     background: transparent;
@@ -466,7 +459,7 @@ QPushButton#SidebarLanguage:hover {{
 
 /* ── Inputs ─────────────────────────────────────────────────── */
 QLineEdit, QPlainTextEdit, QTextEdit, QDateEdit, QSpinBox, QDoubleSpinBox {{
-    background: #111C32;
+    background: {colours.field};
     border: 1px solid {BORDER_INPUT};
     border-radius: 9px;
     padding: 0 10px;
@@ -477,7 +470,7 @@ QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus,
 QDateEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus {{
     border: 1.5px solid {ACCENT};
     border-color: {ACCENT};
-    background: #13213A;
+    background: {colours.field_focus};
 }}
 QSpinBox::up-button, QDoubleSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::down-button {{
     subcontrol-origin: border;
@@ -599,8 +592,8 @@ QPushButton#FilterButton::menu-indicator {{
     border: none;
 }}
 QPushButton#DocFilterButton {{
-    border: 1px solid rgba(245,158,11,0.40);
-    background: rgba(245,158,11,0.12);
+    border: 1px solid {rgba(WARNING, 0.40)};
+    background: {rgba(WARNING, 0.12)};
     color: {WARNING};
     border-radius: 8px;
     font-weight: 700;
@@ -611,12 +604,12 @@ QPushButton#DocFilterButton {{
     text-align: center;
 }}
 QPushButton#DocFilterButton:hover {{
-    background: rgba(245,158,11,0.22);
-    border-color: rgba(245,158,11,0.70);
-    color: #FFD08A;
+    background: {rgba(WARNING, 0.22)};
+    border-color: {rgba(WARNING, 0.70)};
+    color: {colours.warning_text};
 }}
 QPushButton#DocFilterButton:pressed {{
-    background: rgba(245,158,11,0.30);
+    background: {rgba(WARNING, 0.30)};
 }}
 QMenu#FilterMenu {{
     background: {CARD};
@@ -645,7 +638,7 @@ QPushButton#FilterAction {{
 
 /* ── ComboBox ───────────────────────────────────────────────── */
 QComboBox {{
-    background: #111C32;
+    background: {colours.field};
     border: 1px solid {BORDER_INPUT};
     border-radius: 9px;
     padding: 0 28px 0 10px;
@@ -683,7 +676,7 @@ QTableView::item:hover, QTableWidget::item:hover {{
 }}
 QHeaderView::section {{
     background: qlineargradient(x1:0,y1:0,x2:0,y2:1,
-        stop:0 #0E1E30, stop:1 {CARD_ALT});
+        stop:0 {colours.head}, stop:1 {CARD_ALT});
     color: {ACCENT2};
     border: none;
     border-bottom: 1px solid {BORDER};
@@ -789,8 +782,8 @@ QTabWidget#ReferenceInnerTabs QTabBar::tab {{
     font-weight: 650;
 }}
 QTabWidget#ReferenceInnerTabs QTabBar::tab:selected {{
-    border: 1px solid rgba(245,158,11,0.40);
-    background: rgba(245,158,11,0.12);
+    border: 1px solid {rgba(WARNING, 0.40)};
+    background: {rgba(WARNING, 0.12)};
     color: {WARNING};
     font-weight: 700;
 }}
@@ -801,7 +794,7 @@ QTabWidget#ReferenceInnerTabs QTabBar::tab:hover:!selected {{
 }}
 QTabWidget#ReferenceInnerTabs QToolButton {{
     background: transparent;
-    border: 1px solid rgba(245,158,11,0.30);
+    border: 1px solid {rgba(WARNING, 0.30)};
     border-radius: 8px;
     color: {WARNING};
     min-width: 24px;
@@ -811,9 +804,9 @@ QTabWidget#ReferenceInnerTabs QToolButton {{
     margin-bottom: 8px;
 }}
 QTabWidget#ReferenceInnerTabs QToolButton:hover {{
-    background: rgba(245,158,11,0.22);
-    border-color: rgba(245,158,11,0.70);
-    color: #FFD08A;
+    background: {rgba(WARNING, 0.22)};
+    border-color: {rgba(WARNING, 0.70)};
+    color: {colours.warning_text};
 }}
 
 /* ── List ───────────────────────────────────────────────────── */
@@ -848,13 +841,13 @@ QScrollBar:vertical {{
     margin: 4px 1px;
 }}
 QScrollBar::handle:vertical {{
-    background: rgba(56,189,248,0.24);
-    border: 1px solid rgba(56,189,248,0.18);
+    background: {rgba(ACCENT2, 0.24)};
+    border: 1px solid {rgba(ACCENT2, 0.18)};
     border-radius: 5px;
     min-height: 28px;
 }}
 QScrollBar::handle:vertical:hover {{
-    background: rgba(56,189,248,0.42);
+    background: {rgba(ACCENT2, 0.42)};
 }}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
     height: 0px;
@@ -870,13 +863,13 @@ QScrollBar:horizontal {{
     margin: 1px 4px;
 }}
 QScrollBar::handle:horizontal {{
-    background: rgba(56,189,248,0.24);
-    border: 1px solid rgba(56,189,248,0.18);
+    background: {rgba(ACCENT2, 0.24)};
+    border: 1px solid {rgba(ACCENT2, 0.18)};
     border-radius: 5px;
     min-width: 28px;
 }}
 QScrollBar::handle:horizontal:hover {{
-    background: rgba(56,189,248,0.42);
+    background: {rgba(ACCENT2, 0.42)};
 }}
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{
     width: 0px;
@@ -937,7 +930,7 @@ QWidget#partners, QWidget#settings {{
 #SidebarSearchEdit {{
     background: transparent;
     border: none;
-    border-bottom: 1px solid rgba(255,255,255,0.07);
+    border-bottom: 1px solid {rgba(colours.veil, 0.07)};
     border-radius: 0px;
     color: {TEXT};
     padding: 4px 2px 6px 2px;
@@ -997,7 +990,7 @@ QCalendarWidget {{
 }}
 QCalendarWidget QWidget#qt_calendar_navigationbar {{
     background: {BG};
-    border-bottom: 1px solid rgba(255,255,255,0.08);
+    border-bottom: 1px solid {rgba(colours.veil, 0.08)};
     padding: 4px;
 }}
 QCalendarWidget QToolButton {{
@@ -1017,7 +1010,7 @@ QCalendarWidget QToolButton:hover {{
 QCalendarWidget QToolButton::menu-indicator {{ image: none; width: 0; }}
 QCalendarWidget QSpinBox {{
     background: {CARD};
-    border: 1px solid rgba(255,255,255,0.18);
+    border: 1px solid {rgba(colours.veil, 0.18)};
     border-radius: 6px;
     color: {TEXT};
     padding: 2px 6px;
@@ -1026,7 +1019,7 @@ QCalendarWidget QSpinBox {{
 }}
 QCalendarWidget QMenu {{
     background: {CARD};
-    border: 1px solid rgba(255,255,255,0.20);
+    border: 1px solid {rgba(colours.veil, 0.20)};
     border-radius: 10px;
     color: {TEXT};
     padding: 4px;
@@ -1046,7 +1039,7 @@ QCalendarWidget QAbstractItemView:enabled {{
     font-size: 9.5pt;
 }}
 QCalendarWidget QAbstractItemView:disabled {{
-    color: rgba(139,157,192,0.30);
+    color: {rgba(colours.disabled, 0.30)};
 }}
 QCalendarWidget QWidget {{ alternate-background-color: {CARD}; }}
 QCalendarWidget QAbstractItemView::item {{

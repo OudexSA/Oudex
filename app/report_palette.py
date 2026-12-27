@@ -1,15 +1,19 @@
-"""The colours of the interface, for the documents made by the program (Excel reports and PDF)."""
+"""The colours of the documents made by the program (Excel reports and PDF).
 
-NIGHT = '111C32'      # background of the title band, as the cards of the dashboard
-HEADER = '172338'     # headings of a table
-SKY = '38BDF8'        # text of the headings, accents
-GOLD = 'FFD336'       # key figures on the dark band
-MUTED = 'A7B4C8'      # secondary text on the dark band
-INK = '172338'        # text on white
-GREY = '6B7A99'       # secondary text on white
-LINE = 'DDE6F5'       # thin lines between rows
-STRIPE = 'F5F8FD'     # every second row
-TOTAL = 'E3F4FD'      # total rows
+They are the same for everybody, whatever the colours chosen for the interface: a document is read by others.
+"""
+
+NIGHT = '1F3D2C'      # background of the title band, the green of the program
+HEADER = '2A5A3E'     # headings of a table
+LEAF = 'A6E3B5'       # text of the headings, accents on the dark band
+RULE = '3F9A5F'       # lines under the headings and above the totals
+GOLD = 'F0C070'       # key figures on the dark band
+MUTED = 'B9CDBF'      # secondary text on the dark band
+INK = '17251D'        # text on white
+GREY = '5A6B60'       # secondary text on white
+LINE = 'D5DFCC'       # thin lines between rows
+STRIPE = 'F5F8F0'     # every second row
+TOTAL = 'E2F0E0'      # total rows
 GREEN, GREEN_BACK = '047857', 'D9F7EB'
 AMBER, AMBER_BACK = '9A5B00', 'FFF3C9'
 RED, RED_BACK = 'C62828', 'FDE3E3'
