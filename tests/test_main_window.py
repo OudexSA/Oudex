@@ -390,5 +390,12 @@ class SeparateProgramTests(unittest.TestCase):
         self.assertEqual(seen['wanted'], seen['english'])
 
 
+class IdentityTests(WindowTestCase):
+    def test_the_panda_is_beside_the_name(self) -> None:
+        mark = self.open_window()._app_identity.mark
+        self.assertFalse(mark._picture.isNull())
+        self.assertGreaterEqual(mark._picture.height(), 4 * mark.height())   # sharp on a dense screen
+
+
 if __name__ == '__main__':
     unittest.main()

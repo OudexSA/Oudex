@@ -5,6 +5,7 @@ usage: python tools/make_brand.py
 Oudex.ico                    the program, its shortcuts and the installer
 docs/logo.png, banner.png    README.md
 brand/social-preview.png     to choose by hand in the settings of the GitHub repository
+app/qt_ui/assets/mark.png    beside the name of the program, in the interface
 brand/wizard*.bmp            the windows of the installer
 """
 from __future__ import annotations
@@ -43,6 +44,22 @@ def gradient(width: int, height: int) -> Image.Image:
 
 def font(size: float, bold: bool = False) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(str(FONTS / ('segoeuib.ttf' if bold else 'segoeui.ttf')), round(size))
+
+
+def mark(height: int = 232) -> Image.Image:
+    """The bear alone with a thin cream edge, for the dark side of the interface."""
+    logo = Image.open(BRAND / 'logo.png').convert('RGBA')
+    logo = logo.crop(logo.getchannel('A').getbbox())
+    edge = 22   # on the picture of 1024
+    picture = Image.new('RGBA', (logo.width + 2 * edge, logo.height + 2 * edge))
+    picture.paste(logo, (edge, edge))
+    outline = picture.getchannel('A').point(lambda alpha: 255 if alpha > 127 else 0)
+    for _ in range(edge // 2 - 2):
+        outline = outline.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.ModeFilter(5))
+    back = Image.new('RGBA', picture.size, '#F5ECDF')
+    back.putalpha(outline.filter(ImageFilter.GaussianBlur(2)))
+    back.alpha_composite(picture)
+    return back.convert('RGBa').resize((round(back.width * height / back.height), height), Image.LANCZOS).convert('RGBA')
 
 
 def icon() -> None:
@@ -89,6 +106,7 @@ def board(width: int, height: int, bear_size: int, zoom: float, target: Path) ->
 def main() -> None:
     icon()
     panda(512).save(ROOT / 'docs' / 'logo.png', optimize=True)
+    mark().save(ROOT / 'app' / 'qt_ui' / 'assets' / 'mark.png', optimize=True)
     wizard()
     board(1280, 360, 283, 1, ROOT / 'docs' / 'banner.png')
     board(1280, 640, 440, 1.12, BRAND / 'social-preview.png')

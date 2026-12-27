@@ -674,7 +674,7 @@ Colours of the interface:
 
 Icon and pictures of the brand:
 
-- `brand/logo.png` is the source. `python tools/make_brand.py` makes `Oudex.ico`, `docs/logo.png`, `docs/banner.png`, the pictures of the installer and `brand/social-preview.png` (chosen by hand in the settings of the GitHub repository)
+- `brand/logo.png` is the source. `python tools/make_brand.py` makes `Oudex.ico`, `docs/logo.png`, `app/qt_ui/assets/mark.png` (the panda beside the name, in `_AppIdentity`), `docs/banner.png`, the pictures of the installer and `brand/social-preview.png` (chosen by hand in the settings of the GitHub repository)
 
 App title display note (Fluent window only):
 

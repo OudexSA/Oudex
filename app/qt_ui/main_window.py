@@ -6,7 +6,7 @@ import sys
 import time
 
 from PySide6.QtCore import QEvent, QObject, QSignalBlocker, QSize, QTimer, Qt, QUrl
-from PySide6.QtGui import QAction, QDesktopServices, QKeySequence, QShortcut
+from PySide6.QtGui import QAction, QDesktopServices, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QApplication, QFrame, QHBoxLayout, QLabel, QLineEdit,
     QMainWindow, QPushButton, QStackedWidget, QAbstractButton,
@@ -551,15 +551,36 @@ class _SidebarSearch(QWidget):
 # ─────────────────────────────────────────────────────────────────────────────
 #  Developer info widget for sidebar
 # ─────────────────────────────────────────────────────────────────────────────
+class _Mark(QWidget):
+    """The panda of the program, drawn at the density of the screen it is on."""
+
+    def __init__(self, height: int, parent=None):
+        super().__init__(parent)
+        self._picture = QPixmap(str(pathlib.Path(__file__).with_name('assets') / 'mark.png'))   # made by tools/make_brand.py
+        self.setFixedSize(round(height * self._picture.width() / max(1, self._picture.height())), height)
+        self.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+
+    def paintEvent(self, _event):
+        density = self.devicePixelRatioF()
+        picture = self._picture.scaled((self.size().toSizeF() * density).toSize(), Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+        picture.setDevicePixelRatio(density)
+        QPainter(self).drawPixmap(0, 0, picture)
+
+
 class _AppIdentity(QWidget):
-    """Compact product title shown at the top of the sidebar."""
+    """Icon, name and purpose of the program at the top of the sidebar."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName('AppIdentity')
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(12, 8, 12, 8)
-        lay.setSpacing(2)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(8, 8, 8, 12)
+        row.setSpacing(10)
+        self.mark = _Mark(58)
+        row.addWidget(self.mark, 0, Qt.AlignVCenter)
+        lay = QVBoxLayout()
+        lay.setSpacing(0)
+        row.addLayout(lay, 1)
 
         self.title = QLabel(APP_NAME)
         self.title.setObjectName('AppTitle')
@@ -569,7 +590,7 @@ class _AppIdentity(QWidget):
         self.subtitle = QLabel()
         self.subtitle.setObjectName('AppSubtitle')
         self.subtitle.setWordWrap(True)
-        self.subtitle.setMinimumWidth(208)   # its width in the sidebar, from which Qt finds the number of lines
+        self.subtitle.setMinimumWidth(158)   # its width in the sidebar, from which Qt finds the number of lines
         lay.addWidget(self.subtitle)
 
         self.retranslate_ui()
@@ -1372,13 +1393,8 @@ else:
             side.setSpacing(3)
 
             # App title
-            self.logo = QLabel(APP_NAME)
-            self.logo.setObjectName('AppTitle')
-            side.addWidget(self.logo)
-            self.logo_sub = QLabel(tr('app_subtitle', APP_SUBTITLE))
-            self.logo_sub.setObjectName('AppSubtitle')
-            self.logo_sub.setWordWrap(True)
-            side.addWidget(self.logo_sub)
+            self.identity = _AppIdentity()
+            side.addWidget(self.identity)
 
             # ── Global search ───────────────────
             self._sidebar_search = _SidebarSearch(self._on_search_changed)
@@ -1520,7 +1536,7 @@ else:
             self._lang_nav_btn.setText(tr('nav_language', code=lang_display_code()))
             self._guide_nav_btn.setText(tr('nav_user_guide'))
             self._video_nav_btn.setText(tr('nav_video_playlist'))
-            self.logo_sub.setText(tr('app_subtitle', APP_SUBTITLE))
+            self.identity.retranslate_ui()
             self.btn_upd.setText(tr('btn_check_updates_top'))
             self.btn_ref.setText(tr('btn_refresh_top'))
             for button, (_key, title_key, _icon, _factory) in zip(self.nav_buttons, PAGES):
