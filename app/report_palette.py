@@ -3,17 +3,17 @@
 They are the same for everybody, whatever the colours chosen for the interface: a document is read by others.
 """
 
-NIGHT = '1F3D2C'      # background of the title band, the green of the program
-HEADER = '2A5A3E'     # headings of a table
-LEAF = 'A6E3B5'       # text of the headings, accents on the dark band
-RULE = '3F9A5F'       # lines under the headings and above the totals
-GOLD = 'F0C070'       # key figures on the dark band
-MUTED = 'B9CDBF'      # secondary text on the dark band
-INK = '17251D'        # text on white
-GREY = '5A6B60'       # secondary text on white
-LINE = 'D5DFCC'       # thin lines between rows
-STRIPE = 'F5F8F0'     # every second row
-TOTAL = 'E2F0E0'      # total rows
+NIGHT = '0B3B20'      # background of the title band, the green of the program
+HEADER = '15502C'     # headings of a table
+LEAF = 'F5ECDF'       # text of the headings, accents on the dark band
+RULE = '3E9A5C'       # lines under the headings and above the totals
+GOLD = 'F0D5A3'       # key figures on the dark band
+MUTED = 'C2D2C2'      # secondary text on the dark band
+INK = '14231A'        # text on white
+GREY = '56655A'       # secondary text on white
+LINE = 'E0D4C0'       # thin lines between rows
+STRIPE = 'FBF7F0'     # every second row
+TOTAL = 'EFE6D6'      # total rows
 GREEN, GREEN_BACK = '047857', 'D9F7EB'
 AMBER, AMBER_BACK = '9A5B00', 'FFF3C9'
 RED, RED_BACK = 'C62828', 'FDE3E3'

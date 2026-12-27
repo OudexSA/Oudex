@@ -61,27 +61,27 @@ class Palette:
 
 
 RIND = Palette(
-    window='#121C17', base='#121C17', sidebar='#0D1511', card='#18251E', card_end='#15211B', card_alt='#1C2B23', card_soft='#25382D',
-    field='#1B2A22', field_focus='#203228', button_top='#25382D', button_end='#1C2B23', head='#25382D', pressed='#0D1511', divider='#2A3D32',
-    text='#DFE9DF', muted='#93A89A', note='#A3B5A9', disabled='#93A89A', sidebar_text='#DFE9DF', sidebar_muted='#93A89A', on_tint='#FFFFFF',
-    accent='#2A7D4C', accent_hover='#1F623B', highlight='#7FCF95', tint='#7FCF95', value='#E8B05C', mark='#E8B05C',
-    strip_top='#7FCF95', strip_middle='#3F9A5F', strip_end='#2A7D4C', success='#4FC3A1', warning='#E3B341', danger='#F0808A',
+    window='#0E1F16', base='#0E1F16', sidebar='#08160E', card='#13291D', card_end='#10241A', card_alt='#183224', card_soft='#214230',
+    field='#173022', field_focus='#1C3A29', button_top='#214230', button_end='#183224', head='#214230', pressed='#08160E', divider='#29503A',
+    text='#F5ECDF', muted='#A9B8A6', note='#B7C4B2', disabled='#A9B8A6', sidebar_text='#F5ECDF', sidebar_muted='#A9B8A6', on_tint='#FFFFFF',
+    accent='#1F7A41', accent_hover='#155C30', highlight='#8BD09A', tint='#8BD09A', value='#EBCF9F', mark='#EBCF9F',
+    strip_top='#8BD09A', strip_middle='#3E9A5C', strip_end='#1F7A41', success='#4FC3A1', warning='#E3B341', danger='#F0808A',
     success_text='#7AD6BA', warning_text='#ECC76E', warning_hover='#F0CD78', danger_text='#F5A3AA', veil='#FFFFFF', border=0.11,
 )
 NIGHT = Palette(
-    window='#141B2D', base='#141B2D', sidebar='#0F1524', card='#1B243A', card_end='#182034', card_alt='#1F2941', card_soft='#2A3653',
-    field='#1E2840', field_focus='#23304C', button_top='#2A3653', button_end='#1F2941', head='#2A3653', pressed='#0F1524', divider='#303C58',
-    text='#E2E8EE', muted='#98A5BC', note='#A9B5C9', disabled='#98A5BC', sidebar_text='#E2E8EE', sidebar_muted='#98A5BC', on_tint='#FFFFFF',
-    accent='#2A7D4C', accent_hover='#1F623B', highlight='#7FCF95', tint='#7FCF95', value='#E9AE5B', mark='#E9AE5B',
-    strip_top='#7FCF95', strip_middle='#3F9A5F', strip_end='#2A7D4C', success='#4FC3A1', warning='#E3B341', danger='#F0808A',
+    window='#161918', base='#161918', sidebar='#0F1110', card='#1E2220', card_end='#1B1F1D', card_alt='#242926', card_soft='#303733',
+    field='#222724', field_focus='#282E2B', button_top='#303733', button_end='#242926', head='#303733', pressed='#0F1110', divider='#363E39',
+    text='#F3EBDF', muted='#A5ABA4', note='#B3B8B1', disabled='#A5ABA4', sidebar_text='#F3EBDF', sidebar_muted='#A5ABA4', on_tint='#FFFFFF',
+    accent='#1F7A41', accent_hover='#155C30', highlight='#8BD09A', tint='#8BD09A', value='#EBCF9F', mark='#EBCF9F',
+    strip_top='#8BD09A', strip_middle='#3E9A5C', strip_end='#1F7A41', success='#4FC3A1', warning='#E3B341', danger='#F0808A',
     success_text='#7AD6BA', warning_text='#ECC76E', warning_hover='#F0CD78', danger_text='#F5A3AA', veil='#FFFFFF', border=0.11,
 )
 MORNING = Palette(
-    window='#F1F4EB', base='#F1F4EB', sidebar='#1F4A33', card='#FBFCF8', card_end='#F8FAF4', card_alt='#F1F5EA', card_soft='#E1EAD7',
-    field='#FBFCF8', field_focus='#FFFFFF', button_top='#EAF0E2', button_end='#E1EAD7', head='#E1EAD7', pressed='#D5DFCC', divider='#3A6A4F',
-    text='#25332A', muted='#5A6B60', note='#5A6B60', disabled='#5A6B60', sidebar_text='#E9F1E6', sidebar_muted='#B4CDBC', on_tint='#25332A',
-    accent='#2A7D4C', accent_hover='#1F623B', highlight='#1E7040', tint='#2A7D4C', value='#9A5412', mark='#9A5412',
-    strip_top='#7FCF95', strip_middle='#3F9A5F', strip_end='#2A7D4C', success='#1C7350', warning='#85590F', danger='#B3343F',
+    window='#F8F1E6', base='#F8F1E6', sidebar='#0B3B20', card='#FEFBF6', card_end='#FCF8F1', card_alt='#F7F0E4', card_soft='#EDE3D2',
+    field='#FEFBF6', field_focus='#FFFFFF', button_top='#F3EADB', button_end='#EDE3D2', head='#EDE3D2', pressed='#E0D4C0', divider='#2A5A3C',
+    text='#1F2E24', muted='#56655A', note='#56655A', disabled='#56655A', sidebar_text='#FBF3EA', sidebar_muted='#B9CDB9', on_tint='#1F2E24',
+    accent='#1F7A41', accent_hover='#155C30', highlight='#17653A', tint='#1F7A41', value='#8A4F12', mark='#8A4F12',
+    strip_top='#8BD09A', strip_middle='#3E9A5C', strip_end='#1F7A41', success='#1C7350', warning='#85590F', danger='#B3343F',
     success_text='#1C6647', warning_text='#7A500B', warning_hover='#6B4508', danger_text='#A32B37', veil='#000000', border=0.22,
 )
 CLASSIC = Palette(   # until Oudex 4.7

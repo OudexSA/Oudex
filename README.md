@@ -2,7 +2,7 @@
 
 <img src="docs/banner.png" alt="Oudex — Export and trading management" width="100%">
 
-[![Release](https://img.shields.io/github/v/release/OudexSA/Oudex?color=2a7d4c&label=release)](https://github.com/OudexSA/Oudex/releases/latest)
+[![Release](https://img.shields.io/github/v/release/OudexSA/Oudex?color=1f7a41&label=release)](https://github.com/OudexSA/Oudex/releases/latest)
 [![Tests](https://github.com/OudexSA/Oudex/actions/workflows/tests.yml/badge.svg)](https://github.com/OudexSA/Oudex/actions/workflows/tests.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE.txt)
 [![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%2B-1f7fd1.svg)](https://github.com/OudexSA/Oudex/releases/latest)
@@ -129,7 +129,7 @@ Device tracking is **off**, and no other server is contacted. To use it, or an u
   "github_repository": "OudexSA/Oudex",
   "update_manifest_url": "https://…/manifest.json",
   "contact": { "page": "https://…", "email": "…", "videos": "https://…" },
-  "app": { "version": "4.8.0", "drive_file_id": "…", "filename": "Oudex_Setup_4.8.0.exe", "sha256": "…" },
+  "app": { "version": "4.8.1", "drive_file_id": "…", "filename": "Oudex_Setup_4.8.1.exe", "sha256": "…" },
   "telemetry": { "enabled": true, "webhook_url": "https://script.google.com/macros/s/…/exec", "token": "…", "heartbeat_interval_hours": 2 }
 }
 ```

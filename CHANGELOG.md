@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.8.1 — 2026-12-27
+
+- New icon: the watermelon panda replaces the penguin in the program, its shortcuts, the installer, the user guides and the repository.
+- The colours follow the panda, deep green and cream: the sets *Watermelon rind* (default), *Panda night* and *Morning*, the Excel reports, the PDF documents and the general invoice template. *Classic* and the invoice templates of the companies do not change.
+
 ## 4.8.0 — 2026-12-27
 
 - New identity: the watermelon penguin is the icon of the program, of its shortcuts and of the installer, and the interface takes its colours.
