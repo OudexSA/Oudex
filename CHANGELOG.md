@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.8.0 — 2026-12-27
 
 - New identity: the watermelon penguin is the icon of the program, of its shortcuts and of the installer, and the interface takes its colours.
 - *Settings* has a choice of four sets of colours: *Watermelon rind* (default), *Penguin night*, *Morning* (light) and *Classic*, the colours of the earlier versions. The change is immediate and kept for each Windows user.

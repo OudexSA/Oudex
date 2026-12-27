@@ -129,7 +129,7 @@ Device tracking is **off**, and no other server is contacted. To use it, or an u
   "github_repository": "OudexSA/Oudex",
   "update_manifest_url": "https://…/manifest.json",
   "contact": { "page": "https://…", "email": "…", "videos": "https://…" },
-  "app": { "version": "4.7.0", "drive_file_id": "…", "filename": "Oudex_Setup_4.7.0.exe", "sha256": "…" },
+  "app": { "version": "4.8.0", "drive_file_id": "…", "filename": "Oudex_Setup_4.8.0.exe", "sha256": "…" },
   "telemetry": { "enabled": true, "webhook_url": "https://script.google.com/macros/s/…/exec", "token": "…", "heartbeat_interval_hours": 2 }
 }
 ```
