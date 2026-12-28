@@ -664,7 +664,7 @@ Important version source:
 
 Colours of the interface:
 
-- [app/qt_ui/palettes.py](app/qt_ui/palettes.py) holds the four sets: `rind` (default), `night`, `morning` (light) and `classic` (until 4.7). The user chooses in *Paramètres*; the choice is kept in `QSettings('Oudex', 'Oudex')`, key `ui/palette`, and `manager().paletteChanged` tells the open windows
+- [app/qt_ui/palettes.py](app/qt_ui/palettes.py) holds the four sets: `night` (default), `rind`, `morning` (light) and `classic` (until 4.7). The user chooses in *Paramètres*; the choice is kept in `QSettings('Oudex', 'Oudex')`, key `ui/palette`, and `manager().paletteChanged` tells the open windows
 - Never write a colour in a page or a dialog. In the style sheet use the names at the top of `build_stylesheet()`; for one widget use `palettes.paint(widget, 'color:@muted@;')`, which follows the choice; in a drawing or an HTML text read `palettes.current()` each time
 - A new colour is a field of `Palette` with a value in each set. `tests/test_palettes.py` checks the contrast of the texts (4.5 at least; `classic` is kept as it was)
 - Amounts (`#MetricValue`, `#MetricValueCompact`, `#SummaryValue`) always use `value`, never the accent

@@ -92,8 +92,8 @@ CLASSIC = Palette(   # until Oudex 4.7
     strip_top='#818CF8', strip_middle='#6366F1', strip_end='#4F46E5', success='#10B981', warning='#F59E0B', danger='#EF4444',
     success_text='#6EE7B7', warning_text='#FFD08A', warning_hover='#FCD34D', danger_text='#FCA5A5', veil='#FFFFFF', border=0.09,
 )
-PALETTES = {'rind': RIND, 'night': NIGHT, 'morning': MORNING, 'classic': CLASSIC}   # as in the settings; the first is the default
-DEFAULT = 'rind'
+PALETTES = {'night': NIGHT, 'rind': RIND, 'morning': MORNING, 'classic': CLASSIC}   # as in the settings; the first is the default
+DEFAULT = 'night'
 _SETTING = 'ui/palette'
 
 

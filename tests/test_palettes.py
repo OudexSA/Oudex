@@ -59,7 +59,7 @@ class PaletteTests(support.DatabaseTestCase):
         opened = [window.current_page()._page, window._page_map['dashboard']._page]
         window.switchTo(window._page_map['settings'])
         page = window.current_page()._page
-        for name in ('night', 'morning', 'classic', 'rind'):
+        for name in ('rind', 'morning', 'classic', 'night'):
             page.palette_buttons[name].click()
             colours = palettes.PALETTES[name]
             self.assertEqual(name, palettes.PaletteManager().name)   # what the next start reads

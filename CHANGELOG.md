@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.8.2 — 2026-12-28
+
+- *Panda night* is now the default set of colours. A set already chosen in *Settings* is kept.
+
 ## 4.8.1 — 2026-12-27
 
 - New icon: the watermelon panda replaces the penguin in the program, its shortcuts, the installer, the user guides and the repository.

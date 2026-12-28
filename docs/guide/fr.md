@@ -115,7 +115,7 @@ Oudex fonctionne sur un seul ordinateur, avec une base de données locale. Il n�
 ## Choisir les couleurs
 
 1. Ouvrez [[nav_admin]].
-2. Sous [[settings_colours]], cliquez sur [[palette_rind]], [[palette_night]], [[palette_morning]] ou [[palette_classic]].
+2. Sous [[settings_colours]], cliquez sur [[palette_night]], [[palette_rind]], [[palette_morning]] ou [[palette_classic]].
 
 **Résultat :** l’interface change aussitôt et garde ces couleurs au prochain démarrage. [[palette_morning]] est claire, et [[palette_classic]] reprend les couleurs des versions précédentes. Les rapports et les factures ne changent pas.
 

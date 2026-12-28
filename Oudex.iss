@@ -5,7 +5,7 @@
 ; - No data are shipped, unless the build was made with -WithDatabase.
 
 #define AppName "Oudex"
-#define AppVersion "4.8.1"
+#define AppVersion "4.8.2"
 #define AppPublisher "Oudex"
 #define AppExeName "Oudex.exe"
 

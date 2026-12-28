@@ -115,7 +115,7 @@ cover_licence_value: برنامج حر، رخصة GNU العمومية العا�
 ## اختيار الألوان
 
 1. افتح [[nav_admin]].
-2. تحت [[settings_colours]] انقر [[palette_rind]] أو [[palette_night]] أو [[palette_morning]] أو [[palette_classic]].
+2. تحت [[settings_colours]] انقر [[palette_night]] أو [[palette_rind]] أو [[palette_morning]] أو [[palette_classic]].
 
 **النتيجة:** تتغير الواجهة فورًا وتحتفظ بهذه الألوان عند التشغيل التالي. ألوان [[palette_morning]] فاتحة، أما [[palette_classic]] فهي ألوان الإصدارات السابقة. ولا تتغير التقارير ولا الفواتير.
 
